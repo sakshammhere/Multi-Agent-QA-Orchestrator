@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QA Copilot — Autonomous QA testing</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' rx='7' fill='url(%23g)'/%3E%3Cpath d='M7.7 12.5 10.6 15.4 16.5 8.8' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='18.3' cy='5.7' r='1.7' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=51" />
+  <meta name="description" content="QA Copilot — Autonomous QA testing platform. Point it at your app, spec, or repo and get a complete quality report." />
+  <style>
+    /* Inline SVG gradient for auth ring animation */
+    .auth-ring-grad-host { position: absolute; width: 0; height: 0; pointer-events: none; }
+  </style>
+</head>
+<body>  <!-- ============================ AUTH ============================ -->
+  <div id="authView" class="auth">
+   <div class="auth-split">
+     <div class="auth-panel">
+       <div class="auth-top-badge">✦ Autonomous QA Platform</div>
+       <div class="auth-brand">
+         <span class="logo" aria-hidden="true">
+           <svg class="logo-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+             <circle class="logo-orbit" cx="12" cy="12" r="8.4" stroke-width="1.3" stroke-dasharray="3.4 4.2" opacity=".5" />
+             <path class="logo-check" d="M7.7 12.5 10.6 15.4 16.5 8.8" stroke-width="2.2" />
+             <circle class="logo-spark" cx="18.3" cy="5.7" r="1.7" fill="currentColor" stroke="none" />
+           </svg>
+         </span>
+         <span class="logo-text">QA Copilot</span>
+       </div>
+       <h1 id="authTitle">Welcome back</h1>
+       <p class="auth-sub" id="authSub">Sign in to run autonomous QA on your apps.</p>
+
+       <div class="auth-tabs">
+         <button class="auth-tab active" data-auth="login">Sign in</button>
+         <button class="auth-tab" data-auth="signup">Create account</button>
+       </div>
+
+       <form id="loginForm" class="auth-form">
+         <label>Email<input type="email" id="loginEmail" autocomplete="username" placeholder="you@company.com" required /></label>
+         <label>Password
+           <span class="pw-field">
+             <input type="password" id="loginPassword" autocomplete="current-password" placeholder="••••••••" required />
+             <button type="button" class="pw-toggle" data-target="loginPassword" aria-label="Show password">
+               <svg class="pw-eye pw-eye-show" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+               <svg class="pw-eye pw-eye-hide" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+             </button>
+           </span>
+         </label>
+         <div class="auth-error hidden" id="loginError"></div>
+         <button class="primary block" id="loginBtn" type="submit">Sign in</button>
+         <p class="auth-trust">
+           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+           256-bit encrypted · Secure sign in
+         </p>
+       </form>
+
+       <form id="signupForm" class="auth-form hidden">
+         <label>Full name<input type="text" id="signupName" placeholder="Jane Doe" /></label>
+         <label>Email<input type="email" id="signupEmail" autocomplete="username" placeholder="you@company.com" required /></label>
+         <label>Password
+           <span class="pw-field">
+             <input type="password" id="signupPassword" autocomplete="new-password" placeholder="At least 6 characters" required />
+             <button type="button" class="pw-toggle" data-target="signupPassword" aria-label="Show password">
+               <svg class="pw-eye pw-eye-show" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+               <svg class="pw-eye pw-eye-hide" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+             </button>
+           </span>
+         </label>
+         <div class="auth-error hidden" id="signupError"></div>
+         <button class="primary block" id="signupBtn" type="submit">Create account</button>
+         <p class="auth-trust">
+           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+           No credit card required · Cancel anytime
+         </p>
+       </form>
+
+       <div id="verifyForm" class="auth-form hidden">
+         <p class="auth-sub" id="verifyMsg">Check your email to confirm your account.</p>
+         <button type="button" class="primary block" id="goSignInBtn">I've confirmed — go to sign in</button>
+         <div class="auth-mini">
+           Didn't get it? <button type="button" class="linkbtn" id="resendBtn">Resend email</button>
+           · <button type="button" class="linkbtn" id="backToSignup">Use a different email</button>
+         </div>
+         <div class="divider"></div>
+         <button type="button" class="linkbtn" id="haveCodeBtn">Email shows a 6-digit code instead? Enter it →</button>
+         <div id="codeBox" class="hidden">
+           <label style="margin-top:10px">Verification code
+             <input type="text" id="verifyCode" inputmode="numeric" autocomplete="one-time-code"
+                    maxlength="6" placeholder="123456" class="code-input" />
+           </label>
+           <div class="auth-error hidden" id="verifyError"></div>
+           <button class="primary block" id="verifyBtn" type="button">Verify &amp; continue</button>
+         </div>
+       </div>
+     </div>
+
+     <!-- RIGHT PANEL — Premium visual showcase -->
+     <aside class="auth-hero">
+       <div class="auth-hero-inner">
+         <div class="hero-badge">✦ Trusted by engineering teams</div>
+         <h2>Ship with<br>confidence.</h2>
+         <p>Turn a spec, a URL, or a GitHub repo into thorough, actionable QA coverage — in minutes, not days.</p>
+
+         <div class="hero-card" aria-hidden="true">
+           <div class="hc-head">
+             <span class="hc-dots"><i></i><i></i><i></i></span>
+             <span class="hc-label">Quality snapshot — Run #47</span>
+             <span class="hc-chip">Live</span>
+           </div>
+           <div class="hc-main">
+             <div class="hc-ring">
+               <svg viewBox="0 0 120 120">
+                 <defs>
+                   <linearGradient id="authRingGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                     <stop offset="0%" stop-color="#6366f1"/>
+                     <stop offset="100%" stop-color="#34d17f"/>
+                   </linearGradient>
+                 </defs>
+                 <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+                 <circle class="ring-value" cx="60" cy="60" r="52"></circle>
+               </svg>
+               <div class="hc-ring-c"><b>92%</b><span>pass rate</span></div>
+             </div>
+             <ul class="hc-list">
+               <li class="ok"><span class="hc-i">✓</span><span>136 tests passed</span></li>
+               <li class="ok"><span class="hc-i">✓</span><span>Edge &amp; negative cases</span></li>
+               <li class="warn"><span class="hc-i">!</span><span>3 issues — with fixes</span></li>
+             </ul>
+           </div>
+           <div class="hc-spark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+         </div>
+
+         <ul class="auth-features">
+           <li class="auth-feature">
+             <span class="auth-feature-icon" aria-hidden="true">
+               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+             </span>
+             <div>
+               <strong>Comprehensive by design</strong>
+               <p>Functional, negative, edge, and smoke coverage in one pass.</p>
+             </div>
+           </li>
+           <li class="auth-feature">
+             <span class="auth-feature-icon" aria-hidden="true">
+               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+             </span>
+             <div>
+               <strong>Answers, not just failures</strong>
+               <p>Every issue ships with a root cause and a suggested fix.</p>
+             </div>
+           </li>
+           <li class="auth-feature">
+             <span class="auth-feature-icon" aria-hidden="true">
+               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+             </span>
+             <div>
+               <strong>GitHub &amp; JIRA integrated</strong>
+               <p>Connect repos, push results to JIRA, export to Excel &amp; CSV.</p>
+             </div>
+           </li>
+         </ul>
+       </div>
+       <div class="hero-glow"></div>
+       <div class="hero-glow hero-glow-2"></div>
+     </aside>
+    </div>
+
+   <section class="auth-footer">
+     <div class="diff-grid">
+       <div class="diff-item">
+         <span class="diff-icon">🎯</span>
+         <h4>Coverage you can trust</h4>
+         <p>Functional, negative, edge, and smoke cases — in every suite.</p>
+       </div>
+       <div class="diff-item">
+         <span class="diff-icon">🧠</span>
+         <h4>Actionable diagnosis</h4>
+         <p>Failures come with a root cause and a suggested fix, in plain English.</p>
+       </div>
+       <div class="diff-item">
+         <span class="diff-icon">🔒</span>
+         <h4>Private &amp; secure</h4>
+         <p>Your data stays yours — encrypted credentials and per-user isolation.</p>
+       </div>
+     </div>
+   </section>
+  </div>
+
+  <!-- ============================ APP ============================ -->
+  <div id="appView" class="app hidden">
+    <aside class="sidebar">
+      <div class="side-brand">
+        <span class="logo" aria-hidden="true">
+          <svg class="logo-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <circle class="logo-orbit" cx="12" cy="12" r="8.4" stroke-width="1.3" stroke-dasharray="3.4 4.2" opacity=".5" />
+            <path class="logo-check" d="M7.7 12.5 10.6 15.4 16.5 8.8" stroke-width="2.2" />
+            <circle class="logo-spark" cx="18.3" cy="5.7" r="1.7" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
+        <span class="logo-text">QA Copilot</span>
+        <button id="navCollapse" class="side-collapse" type="button" title="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m14 7-5 5 5 5" />
+          </svg>
+        </button>
+      </div>
+
+      <nav class="side-nav">
+        <button class="nav-item active" data-view="overview" title="Overview">
+          <span class="ni" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          </span>
+          <span class="nav-label">Overview</span>
+        </button>
+        <button class="nav-item" data-view="run" title="New Test Run">
+          <span class="ni" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg>
+          </span>
+          <span class="nav-label">New Test Run</span>
+        </button>
+        <button class="nav-item" data-view="environments" title="Environments">
+          <span class="ni" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          </span>
+          <span class="nav-label">Environments</span>
+        </button>
+        <button class="nav-item" data-view="analytics" title="Analytics">
+          <span class="ni" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </span>
+          <span class="nav-label">Analytics</span>
+        </button>
+        <button class="nav-item" data-view="settings" title="Settings">
+          <span class="ni" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/><circle cx="12" cy="12" r="10"/></svg>
+          </span>
+          <span class="nav-label">Settings</span>
+        </button>
+      </nav>
+
+      <div class="side-foot">
+        <button id="themeToggle" class="theme-btn" title="Toggle theme">
+          <span class="theme-icon" aria-hidden="true">
+            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </span>
+          <span class="nav-label">Theme</span>
+        </button>
+        <div class="user-chip">
+          <button class="user-chip-main" id="userChipBtn" type="button" title="View profile">
+            <span class="avatar" id="userAvatar">?</span>
+            <div class="user-meta"><span id="userName">User</span><small id="userEmail"></small></div>
+          </button>
+          <button id="logoutBtn" class="logout" title="Sign out">⎋</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="content">
+      <header class="page-head">
+        <div>
+          <h1 id="pageTitle">Overview</h1>
+          <p class="page-sub" id="pageSub">Your quality dashboard at a glance.</p>
+        </div>
+        <div class="head-actions">
+          <span id="health" class="pill checking">Connecting…</span>
+          <button class="ghost sm speak-btn" id="voiceStartBtn" title="Run QA by voice — say what to test and I'll confirm before running">
+            <span class="mic-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path class="mic-wave mw1" d="M4.6 9.6a9 9 0 0 0 0 4.8" />
+                <path class="mic-wave mw2" d="M19.4 9.6a9 9 0 0 1 0 4.8" />
+                <rect class="mic-body" x="9" y="3" width="6" height="10.5" rx="3" />
+                <path class="mic-stand" d="M6.5 11a5.5 5.5 0 0 0 11 0" />
+                <path class="mic-post" d="M12 16.5V20" />
+              </svg>
+            </span> Voice Run
+          </button>
+          <button class="primary" id="goRunBtn">▶ New Run</button>
+        </div>
+      </header>
+
+      <!-- ---------- OVERVIEW ---------- -->
+      <section class="view" data-page="overview">
+        <div id="overviewLoading" class="ov-loading hidden" aria-hidden="true">
+          <div class="ov-loading-head"><span class="spinner"></span> Loading your dashboard…</div>
+          <div class="sk-kpis">
+            <div class="sk sk-kpi"></div><div class="sk sk-kpi"></div><div class="sk sk-kpi"></div>
+            <div class="sk sk-kpi"></div><div class="sk sk-kpi"></div><div class="sk sk-kpi"></div>
+            <div class="sk sk-kpi"></div><div class="sk sk-kpi"></div><div class="sk sk-kpi"></div>
+          </div>
+          <div class="sk sk-panel"></div>
+          <div class="sk-panels">
+            <div class="sk sk-panel sm"></div>
+            <div class="sk sk-panel sm"></div>
+          </div>
+        </div>
+        <div id="overviewEmpty" class="empty-state hidden">
+          <div class="empty-emoji">📊</div>
+          <h3>No runs yet</h3>
+          <p>Start a new test run to see your quality dashboard here.</p>
+          <button class="primary" data-jump="run">▶ Start a test run</button>
+        </div>
+
+        <div id="overviewData" class="hidden">
+          <div class="kpi-cards">
+            <div class="kpi-card"><span class="kpi-value" id="trRuns">0</span><span class="kpi-label">Runs</span></div>
+            <div class="kpi-card"><span class="kpi-value" id="trTests">0</span><span class="kpi-label">Tests executed</span></div>
+            <div class="kpi-card"><span class="kpi-value fail" id="trFailed">0</span><span class="kpi-label">Failed / blocked</span></div>
+            <div class="kpi-card accent-card"><span class="kpi-value accent" id="trAvg">0%</span><span class="kpi-label">Avg pass rate</span></div>
+            <div class="kpi-card"><span class="kpi-value" id="trBest">0%</span><span class="kpi-label">Best pass rate</span></div>
+            <div class="kpi-card"><span class="kpi-value" id="trTokens">0</span><span class="kpi-label">Tokens used</span></div>
+          </div>
+
+          <!-- Latest run deep-dive (shown right after a run completes) -->
+          <div id="ovLatest" class="hidden">
+            <h2 class="section-title">Latest run <span class="section-sub" id="ovLatestName"></span></h2>
+            <div class="kpi-cards">
+              <div class="kpi-card"><span class="kpi-value" id="kpiTotal">0</span><span class="kpi-label">Total tests</span></div>
+              <div class="kpi-card"><span class="kpi-value ok" id="kpiPass">0</span><span class="kpi-label">Passed</span></div>
+              <div class="kpi-card"><span class="kpi-value fail" id="kpiFail">0</span><span class="kpi-label">Failed</span></div>
+              <div class="kpi-card"><span class="kpi-value" id="kpiBlocked">0</span><span class="kpi-label">Blocked</span></div>
+              <div class="kpi-card accent-card"><span class="kpi-value accent" id="kpiRate">0%</span><span class="kpi-label">Pass rate</span></div>
+            </div>
+
+            <div class="panel-grid">
+              <div class="panel">
+                <h3>Test results</h3>
+                <div class="donut-wrap">
+                  <svg id="donut" viewBox="0 0 42 42" class="donut"></svg>
+                  <div class="donut-center"><span id="donutPct">0%</span><small>pass</small></div>
+                </div>
+                <div id="donutLegend" class="legend"></div>
+              </div>
+              <div class="panel">
+                <div class="panel-head"><h3>Failing &amp; blocked</h3><span class="muted-sm" id="issuesCount"></span></div>
+                <div id="issuesList" class="issues"></div>
+              </div>
+            </div>
+
+            <div id="overviewTokenUsage" class="panel token-usage hidden"></div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h3>Test results detail</h3>
+                <div class="results-actions">
+                  <span id="ovDownloads" class="downloads"></span>
+                  <input id="filterInput" class="filter" type="search" placeholder="Filter by ID, module, status…" />
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table id="results" class="results">
+                  <thead>
+                    <tr>
+                      <th class="col-exp"></th><th>Test ID</th><th>Module</th><th>Type</th>
+                      <th>Role</th><th>Priority</th><th>Status</th><th>Severity</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+                <div id="emptyFilter" class="empty hidden">No results match your filter.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Run-by-run summary (each identified by run ID + name) -->
+          <div class="panel runs-panel" id="runsPanel">
+            <div class="panel-head ov-sect-head" data-collapse="runsPanel">
+              <h3>Your runs</h3>
+              <div class="runs-actions">
+                <span class="muted-sm" id="runsCount"></span>
+                <select id="runsSortSelect" class="sort-select" title="Sort runs">
+                  <option value="date_desc">Date (Newest first)</option>
+                  <option value="date_asc">Date (Oldest first)</option>
+                  <option value="status">Status</option>
+                  <option value="mode">Mode</option>
+                </select>
+                <div class="seg" id="runsView">
+                  <button type="button" class="seg-opt active" data-rv="cards" title="Card view">▦ Cards</button>
+                  <button type="button" class="seg-opt" data-rv="matrix" title="Matrix heatmap">▤ Matrix</button>
+                  <button type="button" class="seg-opt" data-rv="table" title="Table view">≣ Table</button>
+                </div>
+                <button type="button" class="ov-caret" title="Collapse / expand">▾</button>
+              </div>
+            </div>
+            <div id="runsContainer" class="runs-container"></div>
+          </div> <!-- /runsPanel -->
+        </div> <!-- /overviewData -->
+      </section>
+
+      <!-- Analytics View -->
+      <section id="analyticsView" class="view hidden" data-page="analytics">
+        <div id="ovTrends" class="reports-overview">
+          <div class="tr-toolbar">
+            <div class="tr-tool">
+              <label class="tr-tool-label">Range</label>
+              <div class="seg" id="trRange">
+                <button type="button" class="seg-opt" data-range="7">7</button>
+                <button type="button" class="seg-opt" data-range="30">30</button>
+                <button type="button" class="seg-opt" data-range="90">90</button>
+                <button type="button" class="seg-opt active" data-range="all">All</button>
+              </div>
+            </div>
+            <div class="tr-tool">
+              <label class="tr-tool-label">Metric</label>
+              <select id="trMetric">
+                <option value="rate" selected>Pass rate</option>
+                <option value="passed">Passed tests</option>
+                <option value="failed">Failed tests</option>
+                <option value="total">Total tests</option>
+                <option value="tokens">Tokens used</option>
+                <option value="duration">Run duration</option>
+              </select>
+            </div>
+            <div class="tr-tool">
+              <label class="tr-tool-label">Chart</label>
+              <div class="seg" id="trChartType">
+                <button type="button" class="seg-opt active" data-type="area">Area</button>
+                <button type="button" class="seg-opt" data-type="line">Line</button>
+                <button type="button" class="seg-opt" data-type="bar">Bar</button>
+              </div>
+            </div>
+            <div class="tr-tool-spacer"></div>
+            <button id="trExport" class="ghost sm" type="button" title="Download the trend series as CSV">↓ Export CSV</button>
+            <button id="refreshTrends" class="ghost sm" type="button">↻ Refresh</button>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h3 id="trMainTitle">Pass rate over time</h3><span class="muted-sm" id="trendCount"></span></div>
+            <div class="chart-scroll"><svg id="trendChart" class="trend-chart" viewBox="0 0 640 260"></svg></div>
+          </div>
+
+          <div class="panel-grid tr-grid">
+            <div class="panel">
+              <div class="panel-head"><h3>Overall results</h3><span class="muted-sm">All tests in range</span></div>
+              <div class="donut-wrap">
+                <svg id="statusDonut" viewBox="0 0 42 42" class="donut"></svg>
+                <div class="donut-center"><span id="statusDonutPct">0%</span><small>pass</small></div>
+              </div>
+              <div id="statusLegend" class="legend"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>Results per run</h3><span class="muted-sm">Passed • Failed • Blocked</span></div>
+              <div class="chart-scroll"><svg id="stackChart" class="trend-chart" viewBox="0 0 640 260"></svg></div>
+            </div>
+          </div>
+
+          <div class="panel-grid tr-cards">
+            <div class="panel" id="modePanel">
+              <div class="panel-head"><h3>Runs by source</h3><span class="muted-sm">Where tests came from</span></div>
+              <svg id="modeChart" class="bars-chart" viewBox="0 0 400 200"></svg>
+            </div>
+            <div class="panel hidden" id="sevPanel">
+              <div class="panel-head"><h3>Issues by severity</h3><span class="muted-sm">Failed &amp; blocked tests</span></div>
+              <svg id="severityChart" class="bars-chart" viewBox="0 0 400 200"></svg>
+            </div>
+            <div class="panel hidden" id="topFailPanel">
+              <div class="panel-head"><h3>Most failing tests</h3><span class="muted-sm">Ranked by failures</span></div>
+              <div id="topFailing" class="topfail-list"></div>
+            </div>
+            <div class="panel hidden" id="flakyPanel">
+              <div class="panel-head"><h3>Flaky tests</h3><span class="muted-sm">Passed in some runs, failed in others</span></div>
+              <div id="flakyList" class="flaky-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- NEW RUN ---------- -->
+      <section class="view hidden" data-page="run">
+        <div class="suites-bar" id="suitesBar">
+          <span class="suites-label">💾 Saved suites</span>
+          <select id="suiteSelect"><option value="">— none —</option></select>
+          <button id="suiteLoad" class="ghost sm" type="button">Load</button>
+          <button id="suiteSave" class="ghost sm" type="button">＋ Save current</button>
+          <button id="suiteDelete" class="ghost sm danger" type="button">Delete</button>
+        </div>
+        
+        <div class="run-builder">
+          <div class="run-stepper" id="runStepper">
+            <button type="button" class="stepper-item active" data-target="step1">
+              <span class="stepper-num">1</span>
+              <span class="stepper-txt">Choose a workflow</span>
+            </button>
+            <button type="button" class="stepper-item" data-target="step2">
+              <span class="stepper-num">2</span>
+              <span class="stepper-txt">What to test</span>
+            </button>
+            <button type="button" class="stepper-item" data-target="step3">
+              <span class="stepper-num">3</span>
+              <span class="stepper-txt">Environments & credentials</span>
+            </button>
+          </div>
+
+          <div class="run-builder-body">
+            <div class="run-builder-main">
+              <!-- Step 1 -->
+              <div class="panel wf-panel step-content active" id="step1">
+                <div class="panel-head step-head"><h3>Choose a workflow</h3><span class="step-summary" id="step1Summary"></span></div>
+          <div class="wf-select" id="wfSelect">
+            <button type="button" class="wf-card active" data-wf="functional">
+              <span class="wf-ico">▶</span>
+              <span class="wf-txt"><b>Functional test run</b><small>Upload or paste a test plan (or point at a URL). We run it end-to-end and report pass/fail with evidence.</small></span>
+            </button>
+            <button type="button" class="wf-card" data-wf="repo">
+              <span class="wf-ico"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span>
+              <span class="wf-txt"><b>GitHub repository QA</b><small>Static code analysis, then run the repo's existing unit tests — or generate & run them if none exist.</small></span>
+            </button>
+            <button type="button" class="wf-card" data-wf="spec">
+              <span class="wf-ico">📄</span>
+              <span class="wf-txt"><b>Spec → test cases</b><small>BRD / FSD / TSD → comprehensive test cases (functional, positive, negative, edge, UI, smoke). Export CSV/Excel or push to JIRA.</small></span>
+            </button>
+          </div>
+          </div>
+              <!-- Step 2 -->
+              <div class="panel step-content hidden" id="step2">
+                <div class="panel-head step-head"><h3><span id="sourceStepTitle">What to test</span></h3><span class="step-summary" id="step2Summary"></span></div>
+            <div class="tabs">
+              <button class="tab active" data-mode="document" data-workflow="functional">⤒ Upload</button>
+              <button class="tab" data-mode="plan" data-workflow="functional">✎ Paste plan</button>
+              <button class="tab" data-mode="generate" data-workflow="functional">🌐 Test a site</button>
+              <button class="tab" data-mode="github" data-workflow="repo"><svg class="tab-logo" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg> GitHub</button>
+              <button class="tab hidden" data-mode="spec" data-workflow="spec">📄 Specification</button>
+            </div>
+            <div class="panel-body" data-panel="document">
+              <label class="dropzone" for="fileInput">
+                <span class="dz-icon">⤒</span>
+                <span class="dz-title">Click to upload a document</span>
+                <span class="dz-sub">.pdf · .docx · .csv · .xlsx · .txt · .json · .md</span>
+                <input type="file" id="fileInput" accept=".pdf,.docx,.csv,.xlsx,.xls,.txt,.json,.md" hidden />
+              </label>
+              <div id="uploadInfo" class="upload-info hidden"></div>
+            </div>
+            <div class="panel-body hidden" data-panel="plan">
+              <textarea id="planText" rows="9" placeholder="Paste a functional test plan… e.g.&#10;- A user can sign in with valid credentials&#10;- Invalid credentials show an error&#10;- A user can add an item to the cart"></textarea>
+            </div>
+            <div class="panel-body hidden" data-panel="github">
+              <div id="ghConnBar" class="gh-conn">
+                <span class="gh-conn-status" id="ghConnStatus">Checking GitHub connection…</span>
+                <div class="gh-conn-actions">
+                  <button id="githubConnect" class="gh-btn" type="button">
+                    <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+                    Connect GitHub
+                  </button>
+                  <button id="githubDisconnect" class="linkbtn hidden" type="button">Disconnect</button>
+                </div>
+              </div>
+
+              <div id="githubRepoPick" class="gh-repopick hidden">
+                <label class="field-label">Pick one of your repositories</label>
+                <select id="githubRepoSelect"><option value="">Select a repository…</option></select>
+              </div>
+
+              <label class="field-label" style="margin-top:12px">Repository URL</label>
+              <input type="url" id="githubUrl" placeholder="https://github.com/owner/repo" autocomplete="off" />
+              <div id="githubStatus" class="repo-status hidden"></div>
+              <p class="hint">Reads the repo to understand the app. <b>Add an environment URL below</b> to run live browser tests, <b>or leave it empty</b> and we'll do a deep <b>AI code review</b> of the repository (bugs, risks, missing tests).</p>
+              <div class="callout">
+                <b>Public repos</b> run right away. <b>Private repos</b> need you to connect GitHub first (button above). Connecting also lets you pick from a dropdown of your repos and avoids GitHub rate limits.
+              </div>
+            </div>
+            <div class="panel-body hidden" data-panel="generate">
+              <p class="hint">Paste a website URL and we'll <b>explore it, build a full test suite, and run it</b> — no plan or document needed.</p>
+              <label class="field-label">Website URL</label>
+              <input type="url" id="crawlUrl" placeholder="https://your-app.com" autocomplete="off" />
+              <label class="field-label" style="margin-top:12px">Crawl scope</label>
+              <div class="scope-row" id="crawlScope">
+                <button type="button" class="scope-opt" data-pages="5" data-depth="1">Quick<small>~5 pages</small></button>
+                <button type="button" class="scope-opt active" data-pages="12" data-depth="2">Standard<small>~12 pages</small></button>
+                <button type="button" class="scope-opt" data-pages="30" data-depth="3">Deep<small>~30 pages</small></button>
+              </div>
+              <div class="callout" style="margin-top:12px">
+                One click: we explore your site, build a full test suite, run it, and hand you a complete report. Add logins in Step 3 only if parts of the site need authentication.
+              </div>
+            </div>
+            <div class="panel-body hidden" data-panel="spec">
+              <p class="hint">Upload a <b>BRD, FSD, or TSD</b>. The AI reads it and designs a comprehensive test-case suite — <b>no browser run</b>. Download it as CSV/Excel, or push every case straight into JIRA.</p>
+              <label class="dropzone" for="specFileInput">
+                <span class="dz-icon">📄</span>
+                <span class="dz-title">Click to upload a specification</span>
+                <span class="dz-sub">.pdf · .docx · .txt · .md · .csv · .xlsx · .json</span>
+                <input type="file" id="specFileInput" accept=".pdf,.docx,.csv,.xlsx,.xls,.txt,.json,.md" hidden />
+              </label>
+              <div id="specUploadInfo" class="upload-info hidden"></div>
+
+              <label class="field-label" style="margin-top:14px">Test-case categories to generate</label>
+              <div class="chk-grid" id="specCategories">
+                <label class="chk"><input type="checkbox" value="Functional" checked /> Functional <small>core behavior works as specified</small></label>
+                <label class="chk"><input type="checkbox" value="Positive" checked /> Positive <small>valid inputs / happy paths</small></label>
+                <label class="chk"><input type="checkbox" value="Negative" checked /> Negative <small>invalid inputs & error handling</small></label>
+                <label class="chk"><input type="checkbox" value="Boundary" checked /> Boundary <small>limits, min/max, empty vs max</small></label>
+                <label class="chk"><input type="checkbox" value="Security" checked /> Security <small>injection, data exposure, IDOR</small></label>
+                <label class="chk"><input type="checkbox" value="Authorization" checked /> Authorization <small>role / permission enforcement</small></label>
+                <label class="chk"><input type="checkbox" value="UI" checked /> UI <small>layout, labels, interaction states</small></label>
+                <label class="chk"><input type="checkbox" value="Non-functional" checked /> Non-functional <small>performance, reliability, integrity</small></label>
+                <label class="chk"><input type="checkbox" value="Smoke" checked /> Smoke <small>critical end-to-end paths</small></label>
+              </div>
+
+              <div class="divider"></div>
+              <div class="jira-block" id="specJiraBlock">
+                <label class="switch" title="When ON and JIRA is connected, every designed test case is created as a JIRA issue.">
+                  <input type="checkbox" id="jiraPush" /><span class="track"></span>
+                  <span class="switch-label">Create test cases in JIRA<small id="jiraSwitchHint">Off — you'll get CSV/Excel downloads instead.</small></span>
+                </label>
+                <div id="specJiraStatus" class="repo-status" style="margin-top:8px">Checking JIRA connection…</div>
+                <button id="specJiraConnect" class="ghost sm" type="button" style="margin-top:8px">Connect JIRA</button>
+              </div>
+            </div>
+              </div>
+              <!-- Step 3 -->
+              <div class="panel step-content hidden" id="step3">
+                <div class="panel-head step-head">
+                  <h3>Environments &amp; credentials</h3>
+                  <span class="step-summary" id="step3Summary"></span>
+              <div class="env-actions">
+                <button id="loadCreds" class="linkbtn" type="button">Load saved</button>
+                  </div>
+                </div>
+                <p class="hint" id="envHint">Add each role with its own URL and login. Each runs its own suite. Saved passwords are encrypted.</p>
+            <div id="envRows"></div>
+            <button id="addEnv" class="ghost">+ Add environment</button>
+
+            <div class="divider"></div>
+            <div class="options">
+              <label class="switch" title="Quick offline dry run. No real browser is launched and your real site is not visited — useful to preview the generated test cases.">
+                <input type="checkbox" id="simulate" /><span class="track"></span>
+                <span class="switch-label">Simulate run<small>Offline dry run — no real browser, doesn't visit your site.</small></span>
+              </label>
+              <label class="switch" title="When ON, the browser runs invisibly in the background (faster). Turn OFF to watch the browser open and click through your site in real time.">
+                <input type="checkbox" id="headless" checked /><span class="track"></span>
+                <span class="switch-label">Run browser in background<small>ON = invisible &amp; fast · OFF = watch it click through your site.</small></span>
+              </label>
+            </div>
+
+            <details class="advanced">
+              <summary>Advanced checks &amp; artifacts</summary>
+              <div class="adv-body">
+                <p class="hint">Extra automated checks run against your environment URL after the main suite.</p>
+                <div class="chk-grid">
+                  <label class="chk"><input type="checkbox" id="chkSmoke" value="smoke" /> Smoke sweep <small>every page loads cleanly (status + console)</small></label>
+                  <label class="chk"><input type="checkbox" id="chkA11y" value="a11y" /> Accessibility <small>WCAG 2 A/AA via axe-core</small></label>
+                  <label class="chk"><input type="checkbox" id="chkVisual" value="visual" /> Visual regression <small>compares against a stored baseline</small></label>
+                </div>
+                <div class="adv-row">
+                  <label class="chk"><input type="checkbox" id="optTrace" /> Record Playwright trace <small>downloadable .zip</small></label>
+                  <label class="chk"><input type="checkbox" id="optVideo" /> Record video <small>.webm of the run</small></label>
+                  <label class="adv-num">Parallel browsers
+                    <input type="number" id="optParallel" min="1" max="8" value="1" title="Run test cases across N browsers at once" />
+                  </label>
+                </div>
+              </div>
+            </details>
+              </div>
+            </div> <!-- end run-builder-main -->
+            
+            <div class="run-builder-side">
+              <div class="panel summary-panel">
+                <div class="panel-head"><h3>Run Summary</h3></div>
+                <div class="summary-item">
+                  <div class="sm-label">Workflow</div>
+                  <div class="sm-val" id="sumWf">Functional test run</div>
+                </div>
+                <div class="summary-item">
+                  <div class="sm-label">Source</div>
+                  <div class="sm-val" id="sumSrc">No source selected</div>
+                </div>
+                <div class="summary-item" id="sumEnvGroup">
+                  <div class="sm-label">Environments</div>
+                  <div class="sm-val" id="sumEnv">0 roles</div>
+                </div>
+                <div class="summary-actions">
+                  <button id="startRunBtn" class="btn btn-primary btn-xl" type="button">▶ Start Run</button>
+                </div>
+              </div>
+            </div> <!-- end run-builder-side -->
+          </div> <!-- end run-builder-body -->
+        </div>
+
+        <div class="panel hidden" id="pipelinePanel">
+          <div class="panel-head">
+            <h3><span class="pipe-badge">▶</span> Pipeline run</h3>
+            <div class="pipe-meta">
+              <span id="pipeElapsed" class="pipe-elapsed hidden" aria-live="polite"></span>
+              <button id="rawLogsToggle" class="ghost sm" type="button" title="Toggle raw log output">Raw logs</button>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div id="pipeline" class="pipeline" aria-live="polite">
+              <div class="pipe-empty">Configure steps 1 &amp; 2, then press Run QA pipeline.</div>
+            </div>
+            <pre id="progress" class="progress hidden" aria-live="polite"></pre>
+          </div>
+          <div id="runTokenUsage" class="token-usage hidden" aria-live="polite"></div>
+        </div>
+
+        <!-- Universal report-formats strip (applies to every mode) -->
+        <div class="run-formats">
+          <div class="rf-left">
+            <span class="formats-label">Report formats</span>
+            <div class="formats">
+              <label class="chk"><input type="checkbox" value="xlsx" checked /> Excel</label>
+              <label class="chk"><input type="checkbox" value="csv" checked /> CSV</label>
+              <label class="chk"><input type="checkbox" value="json" checked /> JSON</label>
+              <label class="chk"><input type="checkbox" value="html" checked /> HTML</label>
+            </div>
+          </div>
+          <button id="reportColsBtn" class="ghost sm" type="button" title="Choose which columns appear in the report">⁝ Columns</button>
+        </div>
+
+        <!-- Always-visible action bar -->
+        <div class="run-bar">
+          <div class="run-bar-status">
+            <span id="statusChip" class="status-chip idle">Idle</span>
+            <input id="runNameInput" class="run-name-input" type="text" maxlength="80"
+                   placeholder="Name this run (optional)" autocomplete="off"
+                   title="Give this run a memorable name — leave blank and we'll auto-name it" />
+            <span class="run-bar-hint" id="runBarHint">Ready when you are.</span>
+          </div>
+          <div class="run-bar-actions">
+            <button id="cancelRunBtn" class="danger run-cancel hidden" type="button" title="Cancel the running pipeline">■ Cancel run</button>
+            <button id="newRunBtn" class="ghost run-cta hidden" type="button" title="Start a new run">＋ New run</button>
+            <button id="runBtn" class="primary run-cta">▶ Run QA pipeline</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- ENVIRONMENTS (info) ---------- -->
+      <section class="view hidden" data-page="environments">
+        <div class="panel">
+          <div class="panel-head"><h3>Environments &amp; roles</h3><button class="primary sm" data-jump="run">Configure in New Run</button></div>
+          <p class="hint">Environments are configured per run. Each named role (Dev, Admin, Super Admin…) uses its own URL and credentials and runs its own suite, including access-control checks between roles.</p>
+          <div id="envSummary" class="env-summary"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Saved credentials</h3>
+            <button id="refreshCreds" class="ghost">↻ Refresh</button>
+          </div>
+          <p class="hint">Reusable environment logins tied to your account. Passwords are encrypted at rest — only you can see them. Use <b>Save these</b> on the New Run page to add one.</p>
+          <div id="credsEmpty" class="hint">No saved credentials yet.</div>
+          <div id="credList" class="cred-list hidden"></div>
+        </div>
+      </section>
+
+      <!-- ---------- REPORTS ---------- -->
+      <section class="view hidden" data-page="reports">
+        <div class="reports-overview hidden" id="reportsOverview">
+          <div class="ro-head">
+            <div class="ro-title">
+              <h3>Reports overview</h3>
+              <p class="hint">A live summary across every run recorded on your account.</p>
+            </div>
+            <span class="ro-count" id="reportsRunCount">—</span>
+          </div>
+          <div class="reports-kpis" id="reportsKpis"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Run history</h3>
+            <div class="runs-actions">
+              <div class="seg" id="reportsView">
+                <button type="button" class="seg-opt active" data-rv="table" title="Table view">≣ Table</button>
+                <button type="button" class="seg-opt" data-rv="cards" title="Card view">▦ Cards</button>
+                <button type="button" class="seg-opt" data-rv="matrix" title="Matrix heatmap">▤ Matrix</button>
+              </div>
+              <button id="refreshHistory" class="ghost sm">↻ Refresh</button>
+            </div>
+          </div>
+          <div id="reportsEmpty" class="hint">No runs yet — start a test run to generate downloadable reports.</div>
+          <div id="reportsAlt" class="runs-container hidden"></div>
+          <div class="table-wrap hidden" id="historyWrap">
+            <table class="results" id="historyTable">
+              <thead>
+                <tr>
+                  <th>Run</th><th>When</th><th>Source</th><th>Execution</th><th>Environments &amp; credentials</th>
+                  <th>Result</th><th>Token usage</th><th>Downloads</th><th>Share</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Scheduled runs</h3>
+            <button id="refreshSchedules" class="ghost">↻ Refresh</button>
+          </div>
+          <p class="hint">Re-run a saved configuration automatically. Set up your run on the <b>New Run</b> page, then schedule it here. <span id="schedState"></span></p>
+          <div class="sched-new">
+            <input type="text" id="schedName" placeholder="Schedule name (e.g. Nightly staging smoke)" />
+            <select id="schedInterval">
+              <option value="60">Every hour</option>
+              <option value="360">Every 6 hours</option>
+              <option value="720">Every 12 hours</option>
+              <option value="1440" selected>Every day</option>
+              <option value="10080">Every week</option>
+            </select>
+            <button id="schedCreate" class="primary sm">Schedule current run config</button>
+          </div>
+          <div id="schedEmpty" class="hint">No schedules yet.</div>
+          <div id="schedList" class="cred-list hidden"></div>
+        </div>
+      </section>
+
+      <!-- ---------- SETTINGS / PROFILE ---------- -->
+      <section class="view hidden" data-page="settings">
+        <!-- Profile hero -->
+        <div class="profile-card">
+          <div class="profile-banner" aria-hidden="true"></div>
+          <div class="profile-body">
+            <div class="profile-id">
+              <span class="profile-avatar" id="profileAvatar">U</span>
+              <div class="profile-name-wrap">
+                <div class="profile-name-line">
+                  <h2 id="profileName">User</h2>
+                  <span class="profile-provider" id="profileProvider">Local</span>
+                </div>
+                <p class="profile-email" id="profileEmail"></p>
+                <div class="profile-tags">
+                  <span class="ptag ok"><span class="ptag-dot"></span> Signed in</span>
+                  <span class="ptag muted" id="profileUserId" title="Your account ID"></span>
+                </div>
+              </div>
+              <button id="logoutBtn2" class="ghost danger profile-signout" title="Sign out">⎋ Sign out</button>
+            </div>
+            <div class="profile-stats">
+              <div class="pstat"><span class="pstat-v" id="statRuns">—</span><span class="pstat-l">Test runs</span></div>
+              <div class="pstat"><span class="pstat-v" id="statPass">—</span><span class="pstat-l">Avg pass rate</span></div>
+              <div class="pstat"><span class="pstat-v" id="statTests">—</span><span class="pstat-l">Tests executed</span></div>
+              <div class="pstat"><span class="pstat-v" id="statLast">—</span><span class="pstat-l">Last run</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connections -->
+        <div class="panel">
+          <div class="panel-head"><h3>Connections</h3></div>
+          <div class="conn-grid">
+            <!-- LLM Provider Card -->
+            <div class="conn-item llm-provider-card">
+              <div class="llm-card-header">
+                <div class="llm-card-title-row">
+                  <span class="llm-brain-icon">🧠</span>
+                  <div>
+                    <b>LLM Provider</b>
+                    <span class="conn-badge" id="openaiStatus">Not configured</span>
+                  </div>
+                </div>
+                <p class="hint" id="openaiHint">Choose your AI provider. Your key is encrypted and stored to your account — never shared.</p>
+              </div>
+              <!-- Provider Tabs -->
+              <div class="llm-provider-tabs" id="llmProviderTabs">
+                <button class="llm-tab active" data-provider="openai" type="button">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M22.28 9.82a5.98 5.98 0 0 0-.52-4.91 6.05 6.05 0 0 0-6.51-2.9A6.07 6.07 0 0 0 4.98 4.18a5.99 5.99 0 0 0-4 2.9 6.05 6.05 0 0 0 .74 7.1 5.98 5.98 0 0 0 .51 4.91 6.05 6.05 0 0 0 6.52 2.9A5.99 5.99 0 0 0 13.26 22a6.06 6.06 0 0 0 5.77-4.21 5.99 5.99 0 0 0 4-2.9 6.06 6.06 0 0 0-.75-7.07zm-9.02 12.6a4.48 4.48 0 0 1-2.88-1.04l.14-.08 4.78-2.76a.79.79 0 0 0 .39-.68v-6.74l2.02 1.17a.07.07 0 0 1 .04.05v5.58a4.5 4.5 0 0 1-4.49 4.49z"/></svg>
+                  OpenAI
+                </button>
+                <button class="llm-tab" data-provider="groq" type="button">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8" stroke="white" stroke-width="2" fill="none"/></svg>
+                  Groq
+                  <span class="llm-tab-badge">Free tier</span>
+                </button>
+                <button class="llm-tab" data-provider="gemini" type="button">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                  Gemini
+                  <span class="llm-tab-badge">Free tier</span>
+                </button>
+              </div>
+              <!-- Provider Form -->
+              <div class="llm-provider-form">
+                <div class="llm-form-row">
+                  <label class="llm-label">API Key</label>
+                  <input type="password" id="llmApiKeyInput" class="llm-input" placeholder="Paste your API key…" autocomplete="off"/>
+                </div>
+                <div class="llm-form-row">
+                  <label class="llm-label">Model</label>
+                  <select id="llmModelSelect" class="llm-select"></select>
+                </div>
+                <div class="llm-form-footer">
+                  <a id="llmKeyLink" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" class="llm-get-key-link">Get a free key →</a>
+                  <div class="llm-form-actions">
+                    <button id="llmRemoveBtn" class="ghost sm danger" style="display:none" type="button">Remove</button>
+                    <button id="llmSaveBtn" class="primary sm" type="button">Save key</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="conn-item">
+              <span class="conn-ico gh" aria-label="GitHub">
+                <svg viewBox="0 0 16 16" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+              </span>
+              <div class="conn-info">
+                <div class="conn-title"><b>GitHub</b><span class="conn-badge" id="ghStatus">Not connected</span></div>
+                <p class="hint" id="ghSettingHint">Connect to test private repositories.</p>
+              </div>
+              <button id="ghSettingBtn" class="ghost sm">Connect GitHub</button>
+            </div>
+            <div class="conn-item">
+              <span class="conn-ico jira" aria-label="JIRA" style="background:#0052CC;color:#fff">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M11.53 2 2 11.53a1 1 0 0 0 0 1.41l7.06 7.06 2.47 2.47a1 1 0 0 0 1.41 0l9.53-9.53a1 1 0 0 0 0-1.41L13.94 2a1 1 0 0 0-1.41 0l-.99.99zm.71 4.53 3.24 3.24-3.24 3.24-3.24-3.24 3.24-3.24z"/></svg>
+              </span>
+              <div class="conn-info">
+                <div class="conn-title"><b>JIRA</b><span class="conn-badge" id="jiraStatus">Not connected</span></div>
+                <p class="hint" id="jiraSettingHint">Connect a JIRA project to create designed test cases as issues (Spec → test cases workflow).</p>
+              </div>
+              <button id="jiraSettingBtn" class="ghost sm">Connect JIRA</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Appearance -->
+        <div class="panel">
+          <div class="panel-head"><h3>Appearance</h3></div>
+          <div class="setting-row">
+              <button id="themeToggle2" class="ghost"><span class="theme-icon2">🌙</span> Toggle theme</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- RUN DETAIL ---------- -->
+      <section class="view hidden" data-page="run-detail" id="runDetailView">
+        <div class="rd-header">
+          <button type="button" class="ghost sm" onclick="navigate('overview')">← Back to Overview</button>
+          <div class="rd-title-row">
+            <h2 id="rdTitle">Run Details</h2>
+            <div class="rd-tags" id="rdTags"></div>
+          </div>
+        </div>
+        <div class="panel-grid">
+          <div class="panel">
+            <h3>Execution Results</h3>
+            <div id="rdResults" class="rd-results"></div>
+          </div>
+          <div class="panel">
+            <h3>Download Full Report</h3>
+            <p class="hint">Get the complete test execution history, step-by-step traces, and logs.</p>
+            <div id="rdDownloads"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- ============================ COPILOT ============================ -->
+  <div id="copilot" class="copilot hidden">
+    <div id="copilotPanel" class="copilot-panel hidden">
+      <div class="copilot-head">
+        <div class="copilot-title">
+          <span class="cp-spark">✦</span> QA Copilot
+          <button id="copilotInfo" class="cp-info" title="What can I ask?" aria-label="What can I ask?">i</button>
+        </div>
+        <div class="cp-head-actions">
+          <button id="copilotSpeak" class="cp-icon-btn" title="Read replies aloud" aria-label="Read replies aloud" aria-pressed="false">🔈</button>
+          <button id="copilotClose" class="cp-close" aria-label="Close">×</button>
+        </div>
+      </div>
+      <div id="copilotInfoBox" class="copilot-info hidden">
+        <b>I can help you:</b>
+        <ul>
+          <li><b>🎤 Speak your requirements</b> — press the mic and say <i>"this is my GitHub repo github.com/acme/web-app, review it"</i> or <i>"test login on example.com"</i>. I'll decode it, restate what I heard, and ask you to confirm before running.</li>
+          <li><b>Write &amp; run tests from a description</b> — <i>"test that a user can log in, and that wrong passwords show an error, on https://myapp.com"</i></li>
+          <li>Explain results — <i>"why did TC-003 fail?"</i></li>
+          <li>Summarize a run — <i>"summarize this run for standup"</i></li>
+          <li>Customize the report — <i>"only show Test ID, Status, Severity and Remarks"</i></li>
+          <li>Configure &amp; start runs — <i>"test login on staging with a smoke sweep and accessibility"</i></li>
+          <li>Enable checks &amp; artifacts — <i>"turn on visual regression and record a trace"</i></li>
+          <li>Navigate — <i>"open the Trends page"</i></li>
+        </ul>
+        <span class="cp-note">Anything that changes settings or starts a run asks you to confirm first.</span>
+      </div>
+      <div id="copilotMessages" class="copilot-messages"></div>
+      <div id="copilotVoice" class="copilot-voice hidden">
+        <span class="cp-voice-dot"></span>
+        <span id="copilotVoiceText" class="cp-voice-text">Listening…</span>
+      </div>
+      <div id="copilotAction" class="copilot-action hidden"></div>
+      <form id="copilotForm" class="copilot-input">
+        <button id="copilotMic" class="cp-mic" type="button" title="Speak" aria-label="Speak your request">🎤</button>
+        <input id="copilotText" type="text" placeholder="Ask, or press 🎤 and speak…" autocomplete="off" />
+        <button class="primary sm" type="submit" aria-label="Send">➤</button>
+      </form>
+    </div>
+    <button id="copilotFab" class="copilot-fab" title="Ask the QA Copilot">✦</button>
+  </div>
+
+  <!-- ============================ MODAL ============================ -->
+  <div id="modalRoot" class="modal-root hidden">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head"><h3 id="modalTitle">Title</h3><button id="modalClose" class="cp-close" aria-label="Close">×</button></div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalFoot" class="modal-foot"></div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script>
+    // Run Builder Stepper Logic
+    document.addEventListener("DOMContentLoaded", () => {
+      const stepperItems = document.querySelectorAll(".stepper-item");
+      const stepContents = document.querySelectorAll(".step-content");
+      
+      stepperItems.forEach(item => {
+        item.addEventListener("click", () => {
+          // deactivate all
+          stepperItems.forEach(i => i.classList.remove("active"));
+          stepContents.forEach(c => c.classList.add("hidden"));
+          
+          // activate clicked
+          item.classList.add("active");
+          const targetId = item.getAttribute("data-target");
+          document.getElementById(targetId).classList.remove("hidden");
+        });
+      });
+
+      // Start Run button alias
+      const startRunBtn = document.getElementById("startRunBtn");
+      if (startRunBtn) {
+        startRunBtn.addEventListener("click", () => {
+          const mainRunBtn = document.getElementById("runBtn");
+          if (mainRunBtn) mainRunBtn.click();
+        });
+      }
+
+      // Sync summary periodically
+      setInterval(() => {
+        const wfActive = document.querySelector(".wf-card.active");
+        const wfText = wfActive ? wfActive.querySelector("b").textContent : "None";
+        const sumWf = document.getElementById("sumWf");
+        if (sumWf) sumWf.textContent = wfText;
+
+        const srcActive = document.querySelector(".tabs .tab.active");
+        const srcText = srcActive ? srcActive.textContent.replace(/[⤒✎🌐📄]/g, '').trim() : "None";
+        const sumSrc = document.getElementById("sumSrc");
+        if (sumSrc) sumSrc.textContent = srcText;
+
+        const envRows = document.querySelectorAll("#envRows .env-row");
+        const sumEnv = document.getElementById("sumEnv");
+        if (sumEnv) {
+           sumEnv.textContent = envRows.length > 0 ? `${envRows.length} role(s)` : "None";
+        }
+      }, 500);
+    });
+  </script>
+  <script src="/static/app.js?v=50"></script>
+</body>
+</html>
