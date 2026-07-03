@@ -1,0 +1,124 @@
+{
+  "test_cases": [
+    {
+      "id": "TC-001",
+      "module": "Authentication",
+      "priority": "High",
+      "test_type": "Functional",
+      "scenario": "A standard user can log in with valid credentials.",
+      "description": "Verify that a registered standard user can authenticate with valid credentials and reach the product inventory.",
+      "preconditions": "The Sauce Demo site is reachable and the standard_user account exists.",
+      "acceptance_criteria": [
+        "The user is redirected to /inventory.html after submitting valid credentials.",
+        "The inventory page displays the 'Products' heading.",
+        "No authentication error is shown."
+      ],
+      "test_data": {},
+      "steps": [
+        {"action": "navigate", "target": "/", "value": ""},
+        {"action": "type", "target": "#user-name", "value": "{username}"},
+        {"action": "type", "target": "#password", "value": "{password}"},
+        {"action": "click", "target": "#login-button", "value": ""},
+        {"action": "expect_url", "target": "", "value": "inventory.html"},
+        {"action": "expect_text", "target": "", "value": "Products"}
+      ],
+      "expected_result": "User is logged in and the product inventory is displayed."
+    },
+    {
+      "id": "TC-002",
+      "module": "Authentication",
+      "priority": "High",
+      "test_type": "Negative",
+      "scenario": "Login is rejected for invalid credentials.",
+      "description": "Verify that submitting invalid credentials is rejected with a clear error and no access is granted.",
+      "preconditions": "The Sauce Demo login page is reachable.",
+      "acceptance_criteria": [
+        "An error message containing 'Epic sadface' is displayed.",
+        "The user remains on the login page and is not granted access."
+      ],
+      "test_data": {},
+      "steps": [
+        {"action": "navigate", "target": "/", "value": ""},
+        {"action": "type", "target": "#user-name", "value": "invalid_user"},
+        {"action": "type", "target": "#password", "value": "wrong_password"},
+        {"action": "click", "target": "#login-button", "value": ""},
+        {"action": "expect_text", "target": "", "value": "Epic sadface"}
+      ],
+      "expected_result": "An authentication error is shown and access is denied."
+    },
+    {
+      "id": "TC-003",
+      "module": "Cart",
+      "priority": "Medium",
+      "test_type": "Functional",
+      "scenario": "A logged-in user can add a product to the cart.",
+      "description": "Verify that after logging in, a user can add an item to the cart and the cart badge reflects the addition.",
+      "preconditions": "A valid standard user can log in.",
+      "acceptance_criteria": [
+        "The add-to-cart control changes to 'Remove' after adding.",
+        "The cart badge shows a count of 1."
+      ],
+      "test_data": {},
+      "steps": [
+        {"action": "navigate", "target": "/", "value": ""},
+        {"action": "type", "target": "#user-name", "value": "{username}"},
+        {"action": "type", "target": "#password", "value": "{password}"},
+        {"action": "click", "target": "#login-button", "value": ""},
+        {"action": "click", "target": "#add-to-cart-sauce-labs-backpack", "value": ""},
+        {"action": "expect_text", "target": "", "value": "Remove"},
+        {"action": "expect_text", "target": ".shopping_cart_badge", "value": "1"}
+      ],
+      "expected_result": "The product is added and the cart shows one item."
+    },
+    {
+      "id": "TC-004",
+      "module": "Cart",
+      "priority": "Medium",
+      "test_type": "Functional",
+      "scenario": "A user can open the cart and see the added item.",
+      "description": "Verify navigation to the cart page shows the previously added product.",
+      "preconditions": "A valid user is logged in and has added an item to the cart.",
+      "acceptance_criteria": [
+        "The URL contains cart.html.",
+        "The cart page shows the 'Your Cart' heading."
+      ],
+      "test_data": {},
+      "steps": [
+        {"action": "navigate", "target": "/", "value": ""},
+        {"action": "type", "target": "#user-name", "value": "{username}"},
+        {"action": "type", "target": "#password", "value": "{password}"},
+        {"action": "click", "target": "#login-button", "value": ""},
+        {"action": "click", "target": "#add-to-cart-sauce-labs-backpack", "value": ""},
+        {"action": "click", "target": ".shopping_cart_link", "value": ""},
+        {"action": "expect_url", "target": "", "value": "cart.html"},
+        {"action": "expect_text", "target": "", "value": "Your Cart"}
+      ],
+      "expected_result": "The cart page is shown with the added product."
+    },
+    {
+      "id": "TC-005",
+      "module": "Checkout",
+      "priority": "High",
+      "test_type": "Functional",
+      "scenario": "A user can start checkout from the cart.",
+      "description": "Verify that a user with an item in the cart can proceed to the checkout information step.",
+      "preconditions": "A valid user is logged in with at least one item in the cart.",
+      "acceptance_criteria": [
+        "The checkout information page is displayed.",
+        "The page shows a 'Checkout: Your Information' heading."
+      ],
+      "test_data": {},
+      "steps": [
+        {"action": "navigate", "target": "/", "value": ""},
+        {"action": "type", "target": "#user-name", "value": "{username}"},
+        {"action": "type", "target": "#password", "value": "{password}"},
+        {"action": "click", "target": "#login-button", "value": ""},
+        {"action": "click", "target": "#add-to-cart-sauce-labs-backpack", "value": ""},
+        {"action": "click", "target": ".shopping_cart_link", "value": ""},
+        {"action": "click", "target": "#checkout", "value": ""},
+        {"action": "expect_text", "target": "", "value": "Checkout: Your Information"}
+      ],
+      "expected_result": "The checkout information step is displayed."
+    }
+  ]
+}
