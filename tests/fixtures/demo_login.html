@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Demo App</title></head>
+<body>
+  <h1>Demo Store</h1>
+  <p id="status">Please sign in to continue.</p>
+  <form id="login" onsubmit="handleLogin(event)">
+    <input id="username" name="username" type="text" placeholder="username" />
+    <input id="password" name="password" type="password" placeholder="password" />
+    <button type="submit">Log in</button>
+  </form>
+  <div id="dashboard" style="display:none">
+    <h2>Welcome back!</h2>
+    <p>Your dashboard is ready.</p>
+  </div>
+  <script>
+    function handleLogin(e) {
+      e.preventDefault();
+      var u = document.getElementById('username').value;
+      var p = document.getElementById('password').value;
+      if (u === 'demo' && p === 'secret') {
+        document.getElementById('login').style.display = 'none';
+        document.getElementById('status').textContent = 'Logged in.';
+        document.getElementById('dashboard').style.display = 'block';
+      } else {
+        document.getElementById('status').textContent = 'Invalid credentials.';
+      }
+    }
+  </script>
+</body>
+</html>
