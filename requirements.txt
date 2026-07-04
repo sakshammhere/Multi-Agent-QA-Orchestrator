@@ -1,0 +1,25 @@
+# --- Core (always required, offline-friendly) ---
+pandas>=2.0          # report generation (Agent 6)
+openpyxl>=3.1        # Excel writer engine
+pillow>=10.0         # embed screenshots into the Excel report
+
+# --- Web layer ---
+fastapi>=0.110       # backend API
+uvicorn[standard]>=0.29  # ASGI server
+python-multipart>=0.0.9  # file uploads
+python-dotenv>=1.0   # load .env (Supabase config)
+cryptography>=42.0   # encrypt saved target-site credentials at rest
+
+# --- Document parsing (Agent 1 upload path) ---
+python-docx>=1.1     # .docx
+pdfplumber>=0.11     # .pdf
+# csv / xlsx handled by pandas+openpyxl; txt / json are native
+
+# --- LLM brain (REQUIRED) ---
+openai>=1.30         # required; the deterministic mock was removed — set OPENAI_API_KEY in .env
+
+# --- Optional: real browser execution + crawling (Phase 2 / real mode) ---
+playwright>=1.44     # optional; app falls back to deterministic simulate mode
+
+# --- Dev / test ---
+pytest>=8.0          # optional; the smoke test also runs standalone
