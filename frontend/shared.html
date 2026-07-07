@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shared QA Report — QA Copilot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --brand: #4f46e5;
+      --brand-2: #7c3aed;
+      --ok: #059669;
+      --fail: #dc2626;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: rgba(0,0,0,0.08);
+      --text: #0f172a;
+      --muted: #64748b;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    html, body {
+      min-height: 100vh;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    /* subtle dot grid */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image: radial-gradient(rgba(99,102,241,0.07) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    /* glow */
+    body::after {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background: radial-gradient(900px 600px at 50% 0%, rgba(99,102,241,0.06) 0%, transparent 60%);
+    }
+    .card {
+      position: relative; z-index: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px 36px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.06), 0 2px 4px -2px rgba(0,0,0,0.04),
+                  0 0 0 1px rgba(0,0,0,0.03);
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; margin-bottom: 28px;
+    }
+    .logo-mark {
+      width: 36px; height: 36px; border-radius: 10px; flex: none;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(79,70,229,0.3);
+    }
+    .logo-mark svg { width: 18px; height: 18px; }
+    .logo-text { font-size: 16px; font-weight: 750; color: var(--text); letter-spacing: -0.3px; }
+    .divider { height: 1px; background: var(--border); margin: 20px 0; }
+    h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.4px; margin-bottom: 6px; color: var(--text); }
+    .sub { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin-bottom: 24px; }
+    /* status icon */
+    .status-icon {
+      width: 52px; height: 52px; border-radius: 14px; margin-bottom: 20px;
+      display: flex; align-items: center; justify-content: center; font-size: 24px;
+      background: #eef2ff; border: 1px solid #c7d2fe;
+    }
+    .status-icon.loading { animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+    /* download buttons */
+    .dl-grid { display: flex; flex-wrap: wrap; gap: 9px; }
+    .dl-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      text-decoration: none; transition: all 0.15s ease;
+      border: 1px solid var(--border);
+      background: var(--surface); color: var(--text);
+      cursor: pointer;
+    }
+    .dl-btn:hover {
+      border-color: #4f46e5; color: #4f46e5; background: #eef2ff;
+      box-shadow: 0 2px 8px rgba(79,70,229,0.12);
+    }
+    .dl-btn .dl-ico {
+      width: 28px; height: 28px; border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; background: #f1f5f9; flex: none;
+    }
+    .dl-btn:hover .dl-ico { background: #e0e7ff; }
+    .dl-btn .dl-info { display: flex; flex-direction: column; gap: 1px; }
+    .dl-btn .dl-name { font-size: 13px; font-weight: 650; }
+    .dl-btn .dl-desc { font-size: 11px; color: var(--muted); font-weight: 500; }
+    /* error state */
+    .err-card {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 14px 16px; border-radius: 12px;
+      background: #fef2f2; border: 1px solid #fecaca;
+    }
+    .err-icon { font-size: 18px; flex: none; }
+    .err-title { font-size: 14px; font-weight: 650; color: #b91c1c; }
+    .err-msg { font-size: 13px; color: #dc2626; margin-top: 3px; }
+    /* footer note */
+    .shared-note {
+      display: flex; align-items: center; gap: 8px;
+      margin-top: 22px; font-size: 12px; color: var(--muted);
+    }
+    .shared-note-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #d1d5db; flex: none;
+    }
+    /* spinner */
+    .spinner {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid rgba(79,70,229,0.2);
+      border-top-color: #4f46e5;
+      animation: spin 0.7s linear infinite; flex: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-row { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+    /* back link */
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 13px; font-weight: 600; color: var(--muted);
+      text-decoration: none; margin-top: 16px;
+      transition: color 0.15s;
+    }
+    .back-link:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <a href="/landing" class="logo">
+      <div class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7.7 12.5 10.6 15.4 16.5 8.8"/>
+          <circle cx="18.3" cy="5.7" r="1.7" fill="#fff" stroke="none"/>
+        </svg>
+      </div>
+      <span class="logo-text">QA Copilot</span>
+    </a>
+
+    <div class="divider"></div>
+
+    <div id="content">
+      <div class="loading-row" id="loadingState">
+        <div class="spinner"></div>
+        <span>Loading shared report…</span>
+      </div>
+    </div>
+
+    <div class="shared-note">
+      <div class="shared-note-dot"></div>
+      This is a read-only shared report link.
+    </div>
+  </div>
+
+  <script>
+    const FORMAT_META = {
+      xlsx: { icon: '📊', name: 'Excel', desc: '.xlsx spreadsheet' },
+      csv:  { icon: '📄', name: 'CSV',   desc: 'Comma-separated values' },
+      json: { icon: '{ }', name: 'JSON', desc: 'Structured data file' },
+      html: { icon: '🌐', name: 'HTML',  desc: 'Interactive report' },
+      pdf:  { icon: '📑', name: 'PDF',   desc: 'Portable document' },
+    };
+
+    const token   = new URLSearchParams(location.search).get('t');
+    const content = document.getElementById('content');
+
+    function renderError(title, msg) {
+      content.innerHTML = `
+        <div class="err-card">
+          <div class="err-icon">⚠</div>
+          <div>
+            <div class="err-title">${title}</div>
+            ${msg ? `<div class="err-msg">${msg}</div>` : ''}
+          </div>
+        </div>
+        <a href="/landing" class="back-link">← Back to QA Copilot</a>
+      `;
+    }
+
+    async function load() {
+      if (!token) { renderError('Invalid link', 'No share token was provided.'); return; }
+      try {
+        const res = await fetch(`/api/shared/${token}`);
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          throw new Error(d.detail || 'This link is invalid or has expired.');
+        }
+        const d = await res.json();
+
+        const fmts = (d.formats || []).map(f => {
+          const m = FORMAT_META[f] || { icon: '⬇', name: f.toUpperCase(), desc: 'Download file' };
+          return `
+            <a href="/api/shared/${token}/report?fmt=${f}" class="dl-btn">
+              <div class="dl-ico">${m.icon}</div>
+              <div class="dl-info">
+                <span class="dl-name">${m.name}</span>
+                <span class="dl-desc">${m.desc}</span>
+              </div>
+            </a>`;
+        });
+
+        if (d.has_screenshots) {
+          fmts.push(`
+            <a href="/api/shared/${token}/screenshots" class="dl-btn">
+              <div class="dl-ico">🖼</div>
+              <div class="dl-info">
+                <span class="dl-name">Screenshots</span>
+                <span class="dl-desc">ZIP archive</span>
+              </div>
+            </a>`);
+        }
+
+        content.innerHTML = `
+          <div class="status-icon">📋</div>
+          <h1>QA Test Report</h1>
+          <p class="sub">Download the report in your preferred format.</p>
+          ${fmts.length
+            ? `<div class="dl-grid">${fmts.join('')}</div>`
+            : `<p style="color:var(--muted);font-size:13px">No downloadable files found for this report.</p>`}
+        `;
+      } catch (e) {
+        renderError('Report unavailable', e.message);
+      }
+    }
+    load();
+  </script>
+</body>
+</html>
