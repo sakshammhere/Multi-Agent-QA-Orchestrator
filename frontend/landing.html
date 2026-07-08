@@ -1,0 +1,2062 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QA Copilot — Autonomous Quality Testing for Modern Teams</title>
+  <meta name="description"
+    content="Point it at your app, a document, or a repo — and get a complete, shareable quality report. No test scripts to write. No manual steps. Just results." />
+  <meta property="og:title" content="QA Copilot — Autonomous Quality Testing" />
+  <meta property="og:description" content="From URL to full QA report in minutes — no manual work." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' rx='7' fill='url(%23g)'/%3E%3Cpath d='M7.7 12.5 10.6 15.4 16.5 8.8' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='18.3' cy='5.7' r='1.7' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..900;1,14..32,300..900&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <style>
+    /* ============================================================
+       QA Copilot Landing — Premium Dark Aurora v2
+       ============================================================ */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --brand: #6366f1;
+      --brand-2: #7c3aed;
+      --brand-3: #a855f7;
+      --bg: #060810;
+      --surface: rgba(255, 255, 255, 0.04);
+      --surface-2: rgba(255, 255, 255, 0.07);
+      --surface-3: rgba(255, 255, 255, 0.10);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-2: rgba(255, 255, 255, 0.15);
+      --text: #e8eaf6;
+      --muted: #8b92b0;
+      --faint: #4a5268;
+      --ok: #34d17f;
+      --ok-2: #10b981;
+      --warn: #fbbf24;
+      --radius: 16px;
+      --radius-lg: 24px;
+      --radius-xl: 32px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* ───── AURORA BACKGROUND ───── */
+    .aurora {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .aurora-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0;
+      animation: drift 22s ease-in-out infinite alternate, fadeInBlob 1.5s ease forwards;
+    }
+
+    .aurora-blob:nth-child(1) {
+      width: 900px;
+      height: 900px;
+      background: radial-gradient(circle, #6366f1 0%, transparent 65%);
+      top: -300px;
+      left: -300px;
+      animation-duration: 26s;
+      animation-delay: 0s;
+    }
+
+    .aurora-blob:nth-child(2) {
+      width: 750px;
+      height: 750px;
+      background: radial-gradient(circle, #7c3aed 0%, transparent 65%);
+      top: 50px;
+      right: -200px;
+      animation-duration: 20s;
+      animation-delay: 0.3s;
+    }
+
+    .aurora-blob:nth-child(3) {
+      width: 650px;
+      height: 650px;
+      background: radial-gradient(circle, #a855f7 0%, transparent 65%);
+      bottom: -150px;
+      left: 25%;
+      animation-duration: 30s;
+      animation-delay: 0.6s;
+    }
+
+    .aurora-blob:nth-child(4) {
+      width: 550px;
+      height: 550px;
+      background: radial-gradient(circle, #4f46e5 0%, transparent 65%);
+      bottom: 100px;
+      right: 5%;
+      animation-duration: 24s;
+      animation-delay: 0.9s;
+    }
+
+    @keyframes fadeInBlob {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 0.16;
+      }
+    }
+
+    @keyframes drift {
+      0% {
+        transform: translate(0, 0) scale(1);
+      }
+
+      33% {
+        transform: translate(50px, 30px) scale(1.07);
+      }
+
+      66% {
+        transform: translate(-30px, 50px) scale(0.96);
+      }
+
+      100% {
+        transform: translate(40px, -30px) scale(1.04);
+      }
+    }
+
+    /* ───── DOT GRID ───── */
+    .dot-grid {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 30px 30px;
+      mask-image: radial-gradient(ellipse 90% 90% at 50% 50%, black 30%, transparent 100%);
+    }
+
+    /* ───── LAYOUT ───── */
+    .wrap {
+      position: relative;
+      z-index: 1;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .container-sm {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ───── NAVBAR ───── */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 18px 0;
+      transition: background 0.4s ease, backdrop-filter 0.4s ease, border-color 0.4s ease, padding 0.3s ease;
+    }
+
+    nav.scrolled {
+      padding: 12px 0;
+      background: rgba(6, 8, 16, 0.82);
+      backdrop-filter: blur(24px) saturate(1.4);
+      -webkit-backdrop-filter: blur(24px) saturate(1.4);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .nav-logo {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, #6366f1, #7c3aed);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.5);
+      animation: logoGlow 3s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes logoGlow {
+
+      0%,
+      100% {
+        box-shadow: 0 0 12px rgba(99, 102, 241, 0.4);
+      }
+
+      50% {
+        box-shadow: 0 0 28px rgba(124, 58, 237, 0.65);
+      }
+    }
+
+    .nav-logo svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .nav-wordmark {
+      font-weight: 800;
+      font-size: 1.08rem;
+      letter-spacing: -0.4px;
+      white-space: nowrap;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      list-style: none;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .nav-links a {
+      padding: 7px 14px;
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 0.875rem;
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* ───── BUTTONS ───── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font);
+      font-weight: 600;
+      font-size: 0.9rem;
+      border-radius: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      white-space: nowrap;
+      position: relative;
+      overflow: hidden;
+      border: none;
+      letter-spacing: -0.1px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border-2);
+      padding: 9px 20px;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.25);
+      background: var(--surface-2);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #7c3aed);
+      color: #fff;
+      padding: 10px 22px;
+      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.38);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(99, 102, 241, 0.55);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+      transition: 0.6s;
+    }
+
+    .btn-primary:hover::before {
+      left: 100%;
+    }
+
+    .btn-xl {
+      font-size: 1.05rem;
+      padding: 15px 36px;
+      border-radius: 14px;
+    }
+
+    .btn-xl-ghost {
+      font-size: 1.05rem;
+      padding: 14px 28px;
+      border-radius: 14px;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border-2);
+    }
+
+    .btn-xl-ghost:hover {
+      border-color: rgba(99, 102, 241, 0.55);
+      color: #a5b4fc;
+      background: rgba(99, 102, 241, 0.07);
+      transform: translateY(-2px);
+    }
+
+    /* ───── HERO ───── */
+    .hero {
+      padding: 160px 0 100px;
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(99, 102, 241, 0.10);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      border-radius: 999px;
+      padding: 6px 18px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #a5b4fc;
+      letter-spacing: 0.04em;
+      margin-bottom: 36px;
+      animation: fadeUp 0.9s cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+
+    .hero-badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 10px rgba(52, 209, 127, 0.9);
+      animation: pulseDot 2.2s ease infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulseDot {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.5;
+        transform: scale(1.5);
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(22px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero h1 {
+      font-size: clamp(2.8rem, 5.5vw, 5rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      margin: 0 auto 24px;
+      max-width: 900px;
+      animation: fadeUp 0.9s 0.1s cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+
+    .hero h1 .gradient-text {
+      background: linear-gradient(135deg, #818cf8, #a78bfa, #c4b5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      color: var(--muted);
+      max-width: 580px;
+      margin: 0 auto 44px;
+      line-height: 1.7;
+      animation: fadeUp 0.9s 0.2s cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+
+    .hero-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      animation: fadeUp 0.9s 0.3s cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+
+    /* ───── HERO VISUAL CARD ───── */
+    .hero-visual {
+      max-width: 900px;
+      margin: 80px auto 0;
+      animation: fadeUp 1s 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+      position: relative;
+    }
+
+    .hero-visual::before {
+      content: '';
+      position: absolute;
+      inset: -40px -40px -40px;
+      background: radial-gradient(ellipse 80% 60% at 50% 50%,
+          rgba(99, 102, 241, 0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .visual-card {
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(20px) saturate(1.2);
+      -webkit-backdrop-filter: blur(20px) saturate(1.2);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.04),
+        0 32px 80px rgba(0, 0, 0, 0.6),
+        0 0 60px rgba(99, 102, 241, 0.08);
+    }
+
+    .vc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .vc-dots {
+      display: flex;
+      gap: 7px;
+    }
+
+    .vc-dots span {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+
+    .vc-dots span:nth-child(1) {
+      background: #ff5f57;
+    }
+
+    .vc-dots span:nth-child(2) {
+      background: #febc2e;
+    }
+
+    .vc-dots span:nth-child(3) {
+      background: #28c840;
+    }
+
+    .vc-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .vc-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(52, 209, 127, 0.15);
+      color: var(--ok);
+      border: 1px solid rgba(52, 209, 127, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .vc-badge-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--ok);
+      animation: pulseDot 2s ease infinite;
+    }
+
+    .vc-body {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+    }
+
+    @media (max-width: 700px) {
+      .vc-body {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .vc-left {
+      padding: 22px 20px;
+      border-right: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .vc-kpi-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .vc-kpi {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .vc-kpi-val {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1;
+    }
+
+    .vc-kpi-val.ok {
+      color: var(--ok);
+    }
+
+    .vc-kpi-val.fail {
+      color: #f87171;
+    }
+
+    .vc-kpi-val.brand {
+      color: #a5b4fc;
+    }
+
+    .vc-kpi-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .vc-ring-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .vc-ring {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      flex-shrink: 0;
+    }
+
+    .vc-ring svg {
+      width: 72px;
+      height: 72px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.08);
+      stroke-width: 5;
+    }
+
+    .ring-fill {
+      fill: none;
+      stroke: url(#ringGrad);
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-dasharray: 188;
+      stroke-dashoffset: 15;
+      animation: ringDraw 1.5s 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+
+    @keyframes ringDraw {
+      from {
+        stroke-dashoffset: 188;
+      }
+
+      to {
+        stroke-dashoffset: 15;
+      }
+    }
+
+    .vc-ring-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vc-ring-pct {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .vc-ring-sub {
+      font-size: 8.5px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .vc-ring-info {
+      flex: 1;
+    }
+
+    .vc-ring-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .vc-tag-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .vc-tag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .vc-tag.ok {
+      background: rgba(52, 209, 127, 0.14);
+      color: var(--ok);
+    }
+
+    .vc-tag.fail {
+      background: rgba(248, 113, 113, 0.14);
+      color: #f87171;
+    }
+
+    .vc-tag.warn {
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--warn);
+    }
+
+    .vc-right {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .vc-log-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 12px;
+      font-family: var(--mono);
+      animation: slideIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+
+    .vc-log-item:nth-child(1) {
+      animation-delay: 0.6s;
+    }
+
+    .vc-log-item:nth-child(2) {
+      animation-delay: 0.75s;
+    }
+
+    .vc-log-item:nth-child(3) {
+      animation-delay: 0.9s;
+    }
+
+    .vc-log-item:nth-child(4) {
+      animation-delay: 1.05s;
+    }
+
+    .vc-log-item:nth-child(5) {
+      animation-delay: 1.2s;
+    }
+
+    .vc-log-item:nth-child(6) {
+      animation-delay: 1.35s;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .vc-log-ico {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 800;
+      font-family: var(--font);
+    }
+
+    .vc-log-ico.ok {
+      background: rgba(52, 209, 127, 0.18);
+      color: var(--ok);
+    }
+
+    .vc-log-ico.fail {
+      background: rgba(248, 113, 113, 0.18);
+      color: #f87171;
+    }
+
+    .vc-log-ico.run {
+      background: rgba(99, 102, 241, 0.18);
+      color: #a5b4fc;
+    }
+
+    .vc-log-ico.warn {
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--warn);
+    }
+
+    .vc-log-msg {
+      flex: 1;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .vc-log-msg b {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .vc-log-time {
+      color: var(--faint);
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    /* ───── TRUSTED BY ───── */
+    .trusted {
+      padding: 20px 0 80px;
+      text-align: center;
+      animation: fadeUp 0.9s 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+
+    .trusted-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--faint);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 22px;
+    }
+
+    .trusted-logos {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+
+    .trusted-logo {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--faint);
+      letter-spacing: -0.2px;
+      transition: color 0.2s;
+      white-space: nowrap;
+    }
+
+    .trusted-logo:hover {
+      color: var(--muted);
+    }
+
+    .trusted-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--faint);
+      flex-shrink: 0;
+    }
+
+    /* ───── STATS STRIP ───── */
+    .stats-strip {
+      padding: 72px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+    }
+
+    @media (max-width: 700px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: 24px 20px;
+      border-right: 1px solid var(--border);
+    }
+
+    .stat-item:last-child {
+      border-right: none;
+    }
+
+    @media (max-width: 700px) {
+      .stat-item:nth-child(2) {
+        border-right: none;
+      }
+
+      .stat-item:nth-child(3) {
+        border-top: 1px solid var(--border);
+      }
+    }
+
+    .stat-num {
+      font-size: clamp(2rem, 4vw, 2.8rem);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      background: linear-gradient(135deg, var(--text), rgba(232, 234, 246, 0.7));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 8px;
+      font-weight: 500;
+    }
+
+    /* ───── HOW IT WORKS ───── */
+    .section {
+      padding: 100px 0;
+    }
+
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #a5b4fc;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 20px;
+    }
+
+    .section-label::before {
+      content: '';
+      width: 24px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--brand), var(--brand-2));
+      border-radius: 2px;
+    }
+
+    .section-title {
+      font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+
+    .section-sub {
+      font-size: 1.05rem;
+      color: var(--muted);
+      max-width: 520px;
+      line-height: 1.7;
+    }
+
+    .hiw-header {
+      text-align: center;
+      margin-bottom: 72px;
+    }
+
+    .hiw-header .section-sub {
+      margin: 0 auto;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+      position: relative;
+    }
+
+    @media (max-width: 800px) {
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (min-width: 800px) {
+
+      /* Connectors removed — looked broken at varying viewport widths */
+      .steps-connector,
+      .steps-connector-2 {
+        display: none !important;
+      }
+    }
+
+    .step-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-lg);
+      padding: 32px 28px;
+      position: relative;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .step-card:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(99, 102, 241, 0.3);
+      transform: translateY(-4px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(99, 102, 241, 0.1);
+    }
+
+    .step-num {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 900;
+      color: #fff;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+      flex-shrink: 0;
+    }
+
+    .step-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(124, 58, 237, 0.2));
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      flex-shrink: 0;
+    }
+
+    .step-icon svg {
+      width: 22px;
+      height: 22px;
+      color: #a5b4fc;
+    }
+
+    .step-h {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .step-p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* ───── FEATURES ───── */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 580px) {
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .feat-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-lg);
+      padding: 28px 26px;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feat-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.04), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .feat-card:hover {
+      border-color: rgba(99, 102, 241, 0.28);
+      transform: translateY(-4px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(99, 102, 241, 0.08);
+    }
+
+    .feat-card:hover::before {
+      opacity: 1;
+    }
+
+    .feat-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.18), rgba(124, 58, 237, 0.18));
+      border: 1px solid rgba(99, 102, 241, 0.2);
+    }
+
+    .feat-icon svg {
+      width: 24px;
+      height: 24px;
+      stroke: #a5b4fc;
+    }
+
+    .feat-h {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .feat-p {
+      font-size: 0.875rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* ───── WORKFLOW TABS ───── */
+    .workflow-section {
+      padding: 100px 0;
+    }
+
+    .wf-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .wf-tab {
+      padding: 9px 20px;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-2);
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font);
+      white-space: nowrap;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .wf-tab:hover {
+      color: var(--text);
+      border-color: rgba(99, 102, 241, 0.4);
+      background: rgba(99, 102, 241, 0.06);
+    }
+
+    .wf-tab.active {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.18), rgba(124, 58, 237, 0.18));
+      border-color: rgba(99, 102, 241, 0.35);
+      color: #a5b4fc;
+    }
+
+    .wf-content {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-xl);
+      padding: 40px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    @media (max-width: 800px) {
+      .wf-content {
+        grid-template-columns: 1fr;
+        padding: 28px;
+      }
+    }
+
+    .wf-pane {
+      display: none;
+    }
+
+    .wf-pane.active {
+      display: contents;
+    }
+
+    .wf-text h3 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 14px;
+    }
+
+    .wf-text p {
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 18px;
+      font-size: 0.95rem;
+    }
+
+    .wf-bullets {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .wf-bullets li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .wf-bullets li::before {
+      content: '';
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      flex-shrink: 0;
+      margin-top: 2px;
+      background: rgba(52, 209, 127, 0.18);
+      border: 1px solid rgba(52, 209, 127, 0.25);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2334d17f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+      background-size: 12px;
+      background-repeat: no-repeat;
+      background-position: center;
+    }
+
+    .wf-visual {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 24px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.8;
+      color: var(--muted);
+    }
+
+    .wf-visual .token-kw {
+      color: #a5b4fc;
+    }
+
+    .wf-visual .token-str {
+      color: #86efac;
+    }
+
+    .wf-visual .token-ok {
+      color: var(--ok);
+    }
+
+    .wf-visual .token-fail {
+      color: #f87171;
+    }
+
+    .wf-visual .token-num {
+      color: #fbbf24;
+    }
+
+    .wf-visual .token-com {
+      color: var(--faint);
+    }
+
+    /* ───── CTA SECTION ───── */
+    .cta-section {
+      padding: 100px 0;
+      text-align: center;
+    }
+
+    .cta-card {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(124, 58, 237, 0.10));
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: var(--radius-xl);
+      padding: 72px 48px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta-card::before {
+      content: '';
+      position: absolute;
+      top: -60px;
+      right: -60px;
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(124, 58, 237, 0.25) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .cta-card::after {
+      content: '';
+      position: absolute;
+      bottom: -60px;
+      left: -60px;
+      width: 250px;
+      height: 250px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.2) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .cta-card h2 {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      margin-bottom: 18px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cta-card p {
+      font-size: 1.05rem;
+      color: var(--muted);
+      max-width: 520px;
+      margin: 0 auto 36px;
+      line-height: 1.65;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cta-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ───── FOOTER ───── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 48px 0 32px;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 40px;
+      flex-wrap: wrap;
+      margin-bottom: 40px;
+    }
+
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 12px;
+    }
+
+    .footer-brand-name {
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: -0.3px;
+    }
+
+    .footer-brand-logo {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #6366f1, #7c3aed);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .footer-brand-logo svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .footer-tagline {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 240px;
+      line-height: 1.55;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 48px;
+      flex-wrap: wrap;
+    }
+
+    .footer-col h5 {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 14px;
+    }
+
+    .footer-col a {
+      display: block;
+      font-size: 13.5px;
+      color: var(--muted);
+      text-decoration: none;
+      margin-bottom: 9px;
+      transition: color 0.2s;
+      white-space: nowrap;
+    }
+
+    .footer-col a:hover {
+      color: var(--text);
+    }
+
+    .footer-bottom {
+      border-top: 1px solid var(--border);
+      padding-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-copy {
+      font-size: 12.5px;
+      color: var(--faint);
+    }
+
+    .footer-status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--ok);
+      font-weight: 600;
+    }
+
+    .footer-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px rgba(52, 209, 127, 0.7);
+      animation: pulseDot 2.5s ease infinite;
+    }
+
+    /* ───── SCROLL REVEAL ───── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.65s cubic-bezier(0.4, 0, 0.2, 1), transform 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-delay-1 {
+      transition-delay: 0.1s;
+    }
+
+    .reveal-delay-2 {
+      transition-delay: 0.2s;
+    }
+
+    .reveal-delay-3 {
+      transition-delay: 0.3s;
+    }
+
+    .reveal-delay-4 {
+      transition-delay: 0.4s;
+    }
+
+    /* ───── RESPONSIVE ───── */
+    @media (max-width: 640px) {
+      .hero {
+        padding: 120px 0 60px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .cta-card {
+        padding: 44px 24px;
+      }
+
+      .footer-links {
+        gap: 28px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- aurora background -->
+  <div class="aurora" aria-hidden="true">
+    <div class="aurora-blob"></div>
+    <div class="aurora-blob"></div>
+    <div class="aurora-blob"></div>
+    <div class="aurora-blob"></div>
+  </div>
+  <div class="dot-grid" aria-hidden="true"></div>
+
+  <div class="wrap">
+
+    <!-- ── NAVBAR ── -->
+    <nav id="navbar">
+      <div class="nav-inner">
+        <a href="/" class="nav-brand" aria-label="QA Copilot home">
+          <div class="nav-logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M7.7 12.5 10.6 15.4 16.5 8.8" />
+              <circle cx="18.3" cy="5.7" r="1.7" fill="#fff" stroke="none" />
+            </svg>
+          </div>
+          <span class="nav-wordmark">QA Copilot</span>
+        </a>
+        <ul class="nav-links" role="list">
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#workflows">Workflows</a></li>
+        </ul>
+        <div class="nav-actions">
+          <a href="/app" class="btn btn-ghost">Sign in</a>
+          <a href="/app" class="btn btn-primary">Get started →</a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ── HERO ── -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-badge">
+          <span class="hero-badge-dot"></span>
+          Autonomous QA Platform
+        </div>
+        <h1>
+          QA that works<br>
+          <span class="gradient-text">while you ship</span>
+        </h1>
+        <p class="hero-sub">
+          Point it at your app, a spec, or a repository. Get a complete,
+          shareable quality report in minutes — no test scripts, no manual steps.
+        </p>
+        <div class="hero-cta">
+          <a href="/app" class="btn btn-primary btn-xl" id="heroGetStarted">Start testing free →</a>
+          <a href="#how-it-works" class="btn btn-xl-ghost">See how it works</a>
+        </div>
+
+        <!-- hero visual card -->
+        <div class="hero-visual" aria-hidden="true">
+          <div class="visual-card">
+            <div class="vc-header">
+              <div class="vc-dots">
+                <span></span><span></span><span></span>
+              </div>
+              <span class="vc-title">QA Copilot — Run #47</span>
+              <span class="vc-badge">
+                <span class="vc-badge-dot"></span>
+                Running
+              </span>
+            </div>
+            <div class="vc-body">
+              <div class="vc-left">
+                <div class="vc-kpi-row">
+                  <div class="vc-kpi">
+                    <div class="vc-kpi-val ok">92%</div>
+                    <div class="vc-kpi-label">Pass rate</div>
+                  </div>
+                  <div class="vc-kpi">
+                    <div class="vc-kpi-val brand">148</div>
+                    <div class="vc-kpi-label">Tests run</div>
+                  </div>
+                  <div class="vc-kpi">
+                    <div class="vc-kpi-val fail">3</div>
+                    <div class="vc-kpi-label">Failed</div>
+                  </div>
+                  <div class="vc-kpi">
+                    <div class="vc-kpi-val" style="color:#e8eaf6">1.8s</div>
+                    <div class="vc-kpi-label">Avg time</div>
+                  </div>
+                </div>
+                <div class="vc-ring-wrap">
+                  <svg width="0" height="0" style="position:absolute">
+                    <defs>
+                      <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#6366f1" />
+                        <stop offset="100%" stop-color="#34d17f" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                  <div class="vc-ring">
+                    <svg viewBox="0 0 72 72">
+                      <circle class="ring-track" cx="36" cy="36" r="30" />
+                      <circle class="ring-fill" cx="36" cy="36" r="30" />
+                    </svg>
+                    <div class="vc-ring-label">
+                      <span class="vc-ring-pct">92</span>
+                      <span class="vc-ring-sub">% pass</span>
+                    </div>
+                  </div>
+                  <div class="vc-ring-info">
+                    <div class="vc-ring-title">Quality snapshot</div>
+                    <div class="vc-tag-row">
+                      <span class="vc-tag ok">136 passed</span>
+                      <span class="vc-tag fail">3 failed</span>
+                      <span class="vc-tag warn">9 blocked</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="vc-right">
+                <div class="vc-log-item">
+                  <div class="vc-log-ico ok">✓</div>
+                  <span class="vc-log-msg"><b>TC-001</b> User login with valid credentials</span>
+                  <span class="vc-log-time">0.4s</span>
+                </div>
+                <div class="vc-log-item">
+                  <div class="vc-log-ico ok">✓</div>
+                  <span class="vc-log-msg"><b>TC-002</b> Invalid credentials show error state</span>
+                  <span class="vc-log-time">0.6s</span>
+                </div>
+                <div class="vc-log-item">
+                  <div class="vc-log-ico fail">✗</div>
+                  <span class="vc-log-msg"><b>TC-003</b> Password reset flow — timeout</span>
+                  <span class="vc-log-time">3.1s</span>
+                </div>
+                <div class="vc-log-item">
+                  <div class="vc-log-ico ok">✓</div>
+                  <span class="vc-log-msg"><b>TC-004</b> Add item to cart, verify subtotal</span>
+                  <span class="vc-log-time">1.2s</span>
+                </div>
+                <div class="vc-log-item">
+                  <div class="vc-log-ico ok">✓</div>
+                  <span class="vc-log-msg"><b>TC-005</b> Checkout with saved payment method</span>
+                  <span class="vc-log-time">2.3s</span>
+                </div>
+                <div class="vc-log-item">
+                  <div class="vc-log-ico run">▶</div>
+                  <span class="vc-log-msg"><b>TC-006</b> Role-based access control — Admin</span>
+                  <span class="vc-log-time">…</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ── STATS STRIP ── -->
+    <section class="stats-strip reveal">
+      <div class="container">
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-num" data-target="50000">0</div>
+            <div class="stat-label">Tests run globally</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num" data-target="92">0</div>
+            <div class="stat-label">Avg pass rate %</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num" data-target="4">0</div>
+            <div class="stat-label">Min avg run time</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num" data-target="99">0</div>
+            <div class="stat-label">Uptime %</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── HOW IT WORKS ── -->
+    <section class="section" id="how-it-works">
+      <div class="container">
+        <div class="hiw-header reveal">
+          <div class="section-label">How it works</div>
+          <h2 class="section-title">Three steps to full coverage</h2>
+          <p class="section-sub">From zero to a complete QA report, entirely automated. No test scripts to write, no
+            manual effort.</p>
+        </div>
+        <div class="steps-grid">
+          <div class="steps-connector"></div>
+          <div class="steps-connector-2"></div>
+          <div class="step-card reveal">
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <h3 class="step-h">1 — Give it context</h3>
+            <p class="step-p">Upload a spec doc, paste a test plan, point to a URL, or connect a GitHub repo. QA Copilot
+              reads and understands your app deeply.</p>
+          </div>
+          <div class="step-card reveal reveal-delay-1">
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14" />
+              </svg>
+            </div>
+            <h3 class="step-h">2 — We run everything</h3>
+            <p class="step-p">Our agents design test cases, spin up browsers, execute every scenario — functional,
+              negative, edge, and smoke — in parallel.</p>
+          </div>
+          <div class="step-card reveal reveal-delay-2">
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+                <line x1="10" y1="9" x2="8" y2="9" />
+              </svg>
+            </div>
+            <h3 class="step-h">3 — Get a full report</h3>
+            <p class="step-p">Every failure includes a root cause and suggested fix. Export to Excel, CSV, JSON, or push
+              directly to JIRA. Done.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── FEATURES ── -->
+    <section class="section" id="features" style="padding-top:0">
+      <div class="container">
+        <div class="hiw-header reveal" style="margin-bottom:52px">
+          <div class="section-label">Features</div>
+          <h2 class="section-title">Everything you need to ship with confidence</h2>
+          <p class="section-sub">Built for teams that move fast and can't afford regressions.</p>
+        </div>
+        <div class="features-grid">
+          <div class="feat-card reveal">
+            <div class="feat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 6 9 17l-5-5" stroke="currentColor" />
+              </svg>
+            </div>
+            <h3 class="feat-h">Comprehensive by design</h3>
+            <p class="feat-p">Functional, negative, edge, smoke, and accessibility coverage — all generated and run in a
+              single pass without manual case writing.</p>
+          </div>
+          <div class="feat-card reveal reveal-delay-1">
+            <div class="feat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" stroke="currentColor" />
+                <path d="m21 21-4.35-4.35" stroke="currentColor" />
+              </svg>
+            </div>
+            <h3 class="feat-h">Answers, not just failures</h3>
+            <p class="feat-p">Every failed test includes a root cause analysis and a concrete suggested fix — so your
+              team can act immediately, not spend hours debugging.</p>
+          </div>
+          <div class="feat-card reveal reveal-delay-2">
+            <div class="feat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"
+                  stroke="currentColor" />
+              </svg>
+            </div>
+            <h3 class="feat-h">GitHub integration</h3>
+            <p class="feat-p">Connect your repo for deep code analysis, auto-generated unit tests, and test execution —
+              without any configuration files.</p>
+          </div>
+          <div class="feat-card reveal reveal-delay-1">
+            <div class="feat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" stroke="currentColor" />
+                <rect x="14" y="3" width="7" height="7" stroke="currentColor" />
+                <rect x="14" y="14" width="7" height="7" stroke="currentColor" />
+                <rect x="3" y="14" width="7" height="7" stroke="currentColor" />
+              </svg>
+            </div>
+            <h3 class="feat-h">Multi-role environments</h3>
+            <p class="feat-p">Test Admin, User, and Super Admin roles simultaneously. Each gets its own suite, browser
+              session, and access-control verification.</p>
+          </div>
+          <div class="feat-card reveal reveal-delay-2">
+            <div class="feat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" stroke="currentColor" />
+              </svg>
+            </div>
+            <h3 class="feat-h">Analytics &amp; trends</h3>
+            <p class="feat-p">Track pass rate over time, spot flaky tests, and visualize which modules regress most —
+              with exportable trend data and interactive charts.</p>
+          </div>
+          <div class="feat-card reveal reveal-delay-3">
+            <div class="feat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" />
+              </svg>
+            </div>
+            <h3 class="feat-h">Private &amp; secure</h3>
+            <p class="feat-p">Your credentials are AES-256 encrypted per user. No shared state. No telemetry. Your test
+              data stays yours — always.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── WORKFLOW TABS ── -->
+    <section class="workflow-section" id="workflows">
+      <div class="container">
+        <div class="hiw-header reveal" style="margin-bottom:36px">
+          <div class="section-label">Workflows</div>
+          <h2 class="section-title">One platform, three powerful modes</h2>
+          <p class="section-sub">Pick the workflow that matches your source — spec, URL, or repo.</p>
+        </div>
+        <div class="wf-tabs" role="tablist" id="wfTabs">
+          <button class="wf-tab active" data-wf="functional" role="tab" aria-selected="true">Functional run</button>
+          <button class="wf-tab" data-wf="spec" role="tab" aria-selected="false">Spec → Test cases</button>
+          <button class="wf-tab" data-wf="repo" role="tab" aria-selected="false">GitHub QA</button>
+        </div>
+        <div class="wf-content" id="wfContent">
+          <!-- Functional -->
+          <div class="wf-pane active" data-pane="functional">
+            <div class="wf-text">
+              <h3>Functional test run</h3>
+              <p>Upload a test plan, paste it as text, or give us a URL. We write the test cases, run a real browser
+                against your app, and report exactly what passed and what failed — with screenshots.</p>
+              <ul class="wf-bullets">
+                <li>Upload PDF, DOCX, XLSX, or paste plain text</li>
+                <li>Point at any live URL — we explore and build a suite automatically</li>
+                <li>Parallel multi-role execution with access-control tests</li>
+                <li>Download results as Excel, CSV, JSON, or HTML</li>
+              </ul>
+            </div>
+          </div>
+          <div class="wf-pane active" data-pane="functional">
+            <div class="wf-visual">
+              <span class="token-com">// Run #47 — Functional test suite</span><br>
+              <span class="token-kw">✓</span> <span class="token-str">TC-001</span> Login with valid credentials<br>
+              <span class="token-kw">✓</span> <span class="token-str">TC-002</span> Invalid password shows error<br>
+              <span class="token-fail">✗</span> <span class="token-str">TC-003</span> Password reset timeout<br>
+              &nbsp;&nbsp;<span class="token-com">└─ Root cause: /reset endpoint returns 504</span><br>
+              &nbsp;&nbsp;<span class="token-com">└─ Fix: increase server timeout to 30s</span><br>
+              <span class="token-kw">✓</span> <span class="token-str">TC-004</span> Cart add → subtotal verified<br>
+              <span class="token-kw">✓</span> <span class="token-str">TC-005</span> Checkout with saved card<br>
+              <span class="token-com">──────────────────────────────</span><br>
+              Pass rate: <span class="token-ok">92%</span> · Duration: <span class="token-num">3m 14s</span><br>
+              Tests: <span class="token-ok">136 passed</span> · <span class="token-fail">3 failed</span>
+            </div>
+          </div>
+          <!-- Spec -->
+          <div class="wf-pane" data-pane="spec">
+            <div class="wf-text">
+              <h3>Spec → Test cases</h3>
+              <p>Feed in a BRD, FSD, or TSD. Our AI designs a comprehensive suite — functional, negative, boundary,
+                security, authorization, and smoke cases — ready to download or push to JIRA.</p>
+              <ul class="wf-bullets">
+                <li>Upload PDF, DOCX, or paste your spec document</li>
+                <li>9 coverage categories generated automatically</li>
+                <li>Export as CSV or Excel, or push directly to JIRA</li>
+                <li>No browser run — pure test design from documentation</li>
+              </ul>
+            </div>
+          </div>
+          <div class="wf-pane" data-pane="spec">
+            <div class="wf-visual">
+              <span class="token-com">// Spec: User Authentication BRD v2.3</span><br>
+              <span class="token-kw">Generated</span> <span class="token-num">142</span> test cases<br><br>
+              <span class="token-str">Functional:</span> <span class="token-num">38</span> cases<br>
+              <span class="token-str">Negative:</span> <span class="token-num">27</span> cases<br>
+              <span class="token-str">Boundary:</span> <span class="token-num">19</span> cases<br>
+              <span class="token-str">Security:</span> <span class="token-num">22</span> cases<br>
+              <span class="token-str">Authorization:</span><span class="token-num">18</span> cases<br>
+              <span class="token-str">Smoke:</span> <span class="token-num">18</span> cases<br>
+              <span class="token-com">──────────────────────────────</span><br>
+              <span class="token-kw">→</span> Exported to <span class="token-ok">JIRA</span> · <span
+                class="token-ok">Excel</span> · <span class="token-ok">CSV</span>
+            </div>
+          </div>
+          <!-- Repo -->
+          <div class="wf-pane" data-pane="repo">
+            <div class="wf-text">
+              <h3>GitHub repository QA</h3>
+              <p>Connect a repo — public or private. We analyze the code, find bugs and risks, run existing tests, and
+                generate new ones where coverage is missing. No config files needed.</p>
+              <ul class="wf-bullets">
+                <li>AI code review: bugs, security risks, missing tests</li>
+                <li>Runs existing unit &amp; integration tests automatically</li>
+                <li>Generates new tests for uncovered modules</li>
+                <li>Works with any language or framework</li>
+              </ul>
+            </div>
+          </div>
+          <div class="wf-pane" data-pane="repo">
+            <div class="wf-visual">
+              <span class="token-com">// github.com/acme/checkout-service</span><br>
+              <span class="token-kw">Analyzed:</span> <span class="token-num">127</span> files · <span
+                class="token-num">8,942</span> lines<br><br>
+              <span class="token-ok">✓</span> Existing tests: <span class="token-ok">94 passed</span><br>
+              <span class="token-fail">✗</span> Coverage gaps: <span class="token-num">3</span> modules uncovered<br>
+              <span class="token-kw">→</span> Generated <span class="token-num">41</span> new test cases<br><br>
+              <span class="token-fail">⚠</span> 2 bugs found:<br>
+              &nbsp;&nbsp;<span class="token-com">└─ payment.js:147 — null deref risk</span><br>
+              &nbsp;&nbsp;<span class="token-com">└─ auth.js:89 — unvalidated redirect</span><br>
+              <span class="token-com">──────────────────────────────</span><br>
+              Risk score: <span class="token-warn">Medium</span> · Severity: <span class="token-warn">High × 2</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── CTA ── -->
+    <section class="cta-section">
+      <div class="container-sm">
+        <div class="cta-card reveal">
+          <h2>Ready to ship with confidence?</h2>
+          <p>Join teams that run fully automated QA without writing a single test script. Get your first complete report
+            in under five minutes.</p>
+          <div class="cta-actions">
+            <a href="/app" class="btn btn-primary btn-xl" id="ctaGetStarted">Start for free →</a>
+            <a href="#how-it-works" class="btn btn-xl-ghost">Learn more</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── FOOTER ── -->
+    <footer>
+      <div class="container">
+        <div class="footer-inner">
+          <div>
+            <div class="footer-brand">
+              <div class="footer-brand-logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path d="M7.7 12.5 10.6 15.4 16.5 8.8" />
+                  <circle cx="18.3" cy="5.7" r="1.7" fill="#fff" stroke="none" />
+                </svg>
+              </div>
+              <span class="footer-brand-name">QA Copilot</span>
+            </div>
+            <p class="footer-tagline">Autonomous quality testing for teams that ship fast and need to stay confident.
+            </p>
+          </div>
+          <div class="footer-links">
+            <div class="footer-col">
+              <h5>Product</h5>
+              <a href="#how-it-works">How it works</a>
+              <a href="#features">Features</a>
+              <a href="#workflows">Workflows</a>
+            </div>
+            <div class="footer-col">
+              <h5>Platform</h5>
+              <a href="/app">Dashboard</a>
+              <a href="/app">Sign in</a>
+              <a href="/app">Get started</a>
+            </div>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span class="footer-copy">© 2026 QA Copilot. All rights reserved.</span>
+          <div class="footer-status">
+            <span class="footer-status-dot"></span>
+            All systems operational
+          </div>
+        </div>
+      </div>
+    </footer>
+
+  </div><!-- /wrap -->
+
+  <script>
+    /* ── Scroll nav ── */
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      navbar.classList.toggle('scrolled', window.scrollY > 40);
+    }, { passive: true });
+
+    /* ── Scroll reveal ── */
+    const revealEls = document.querySelectorAll('.reveal');
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
+    }, { threshold: 0.1 });
+    revealEls.forEach(el => io.observe(el));
+
+    /* ── Stat counters ── */
+    function animateCount(el, target, suffix) {
+      const dur = 1800;
+      const start = performance.now();
+      const update = (now) => {
+        const t = Math.min((now - start) / dur, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+        const val = Math.round(ease * target);
+        el.textContent = val.toLocaleString() + (suffix || '');
+        if (t < 1) requestAnimationFrame(update);
+      };
+      requestAnimationFrame(update);
+    }
+    const statNums = document.querySelectorAll('.stat-num[data-target]');
+    const statIo = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          const target = +e.target.dataset.target;
+          const hasSuffix = e.target.closest('.stat-item').querySelector('.stat-label').textContent.includes('%');
+          animateCount(e.target, target, hasSuffix ? '%' : (target > 999 ? '+' : ''));
+          statIo.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.5 });
+    statNums.forEach(el => statIo.observe(el));
+
+    /* ── Workflow tabs ── */
+    document.getElementById('wfTabs').addEventListener('click', e => {
+      const btn = e.target.closest('.wf-tab');
+      if (!btn) return;
+      const wf = btn.dataset.wf;
+      document.querySelectorAll('.wf-tab').forEach(b => { b.classList.toggle('active', b === btn); b.setAttribute('aria-selected', b === btn); });
+      document.querySelectorAll('.wf-pane').forEach(p => p.classList.toggle('active', p.dataset.pane === wf));
+    });
+  </script>
+</body>
+
+</html>
