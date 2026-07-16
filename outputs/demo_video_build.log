@@ -1,0 +1,28 @@
+Generating voiceover…
+  01_problem:  26.8s
+  02_what:  18.3s
+  03_login:   9.2s
+  04_dashboard:  24.9s
+  05_run:  17.3s
+  06_ai:  32.8s
+  07_voice:  13.0s
+  08_reports:  17.7s
+  09_env:  14.6s
+  10_impact:  29.6s
+Total narration: 204.0s (3.4 min)
+Recording walkthrough…
+  scene 01_problem (26.8s)
+  scene 02_what (18.3s)
+  scene 03_login (9.2s)
+  scene 04_dashboard (24.9s)
+  scene 05_run (17.3s)
+  scene 06_ai (32.8s)
+  scene 07_voice (13.0s)
+  scene 08_reports (17.7s)
+  scene 09_env (14.6s)
+  scene 10_impact (29.6s)
+  raw video: /Users/Tushar_Malhotra/Downloads/ssg/qa-agent-system/outputs/demo_video/raw/page@0ba7346d7501762f0e515758117fbcce.webm
+Compositing final MP4…
+
+DONE -> /Users/Tushar_Malhotra/Downloads/ssg/qa-agent-system/outputs/demo_video/qa_copilot_demo.mp4
+Length ~ 204.0s
