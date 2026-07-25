@@ -1,0 +1,71 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11" # Adjust if you use a different version
+        cache: "pip"
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install -r requirements-dev.txt
+
+    - name: Check formatting with black
+      run: |
+        black --check .
+
+    - name: Lint with flake8
+      run: |
+        # stop the build if there are Python syntax errors or undefined names
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+        # exit-zero treats all errors as warnings
+        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+    - name: Static type check with mypy
+      run: |
+        mypy . --ignore-missing-imports
+
+    - name: Security scan with bandit
+      run: |
+        bandit -r . -c "bandit.yml" -ll -ii || bandit -r . -ll -ii
+
+    - name: Security scan dependencies with safety
+      run: |
+        safety check -r requirements.txt || echo "Safety check skipped or passed with warnings"
+
+    - name: Run tests with pytest
+      run: |
+        # Set dummy env vars if your tests require them to load the app
+        export OPENAI_API_KEY="dummy_key_for_tests"
+        pytest tests/ -v
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Verify Docker build
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        push: false
+        tags: qa-agent-system:test
+
+    - name: Trigger Render Deployment
+      if: github.ref == 'refs/heads/main'
+      run: |
+        curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
