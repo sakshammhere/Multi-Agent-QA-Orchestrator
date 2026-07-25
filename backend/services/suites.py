@@ -80,8 +80,9 @@ def list_suites(user_token: Optional[str], uid: Optional[str]) -> List[Dict[str,
     return []
 
 
-def save_suite(user_token: Optional[str], uid: Optional[str], name: str,
-               config: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def save_suite(
+    user_token: Optional[str], uid: Optional[str], name: str, config: Dict[str, Any]
+) -> Optional[Dict[str, Any]]:
     name = (name or "").strip()
     if not uid or not name:
         return None
@@ -90,10 +91,21 @@ def save_suite(user_token: Optional[str], uid: Optional[str], name: str,
     created_at = time.time()
     if user_token and sb.configured():
         try:
-            if sb.upsert_suite(user_token, {
-                "id": sid, "user_id": uid, "name": name, "config": cfg,
-            }):
-                return {"id": sid, "name": name, "config": cfg, "created_at": created_at}
+            if sb.upsert_suite(
+                user_token,
+                {
+                    "id": sid,
+                    "user_id": uid,
+                    "name": name,
+                    "config": cfg,
+                },
+            ):
+                return {
+                    "id": sid,
+                    "name": name,
+                    "config": cfg,
+                    "created_at": created_at,
+                }
         except Exception as exc:  # noqa: BLE001 - fall back to local
             print(f"[suites] supabase write failed, using local store: {exc}")
     data = _load_file()

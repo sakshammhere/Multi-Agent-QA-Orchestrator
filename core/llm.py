@@ -62,9 +62,13 @@ def _diagnose(exc: Exception) -> Tuple[bool, str]:
     text = str(exc).lower()
 
     # Billing / quota exhausted — retrying never helps.
-    if ("insufficient_quota" in text or "exceeded your current quota" in text
-            or "billing" in text or "not enough credits" in text
-            or "no active subscription" in text):
+    if (
+        "insufficient_quota" in text
+        or "exceeded your current quota" in text
+        or "billing" in text
+        or "not enough credits" in text
+        or "no active subscription" in text
+    ):
         return True, (
             "Your API quota is used up — the account has no remaining "
             "credits/billing. Add credits in your provider dashboard, or switch "
@@ -75,20 +79,33 @@ def _diagnose(exc: Exception) -> Tuple[bool, str]:
     # return 403 (PermissionDenied) for a *disallowed model* — check the text
     # BEFORE the generic auth/permission check below so we don't mislabel it as
     # an expired key.
-    if (name == "NotFoundError" or "does not exist" in text or "model_not_found" in text
-            or "not allowed" in text or "not listed" in text or "model not found" in text
-            or ("model" in text and "not" in text and ("allow" in text or "support" in text))):
+    if (
+        name == "NotFoundError"
+        or "does not exist" in text
+        or "model_not_found" in text
+        or "not allowed" in text
+        or "not listed" in text
+        or "model not found" in text
+        or (
+            "model" in text and "not" in text and ("allow" in text or "support" in text)
+        )
+    ):
         return True, (
             "The requested model isn't available on your API key/endpoint. "
             "Check that you've selected a supported model in Settings, then run again."
         )
 
     # Bad or expired key / token.
-    if (name in ("AuthenticationError", "PermissionDeniedError")
-            or "invalid api key" in text or "incorrect api key" in text
-            or "invalid_api_key" in text or "401" in text
-            or ("expired" in text) or "token is not active" in text
-            or "unauthorized" in text):
+    if (
+        name in ("AuthenticationError", "PermissionDeniedError")
+        or "invalid api key" in text
+        or "incorrect api key" in text
+        or "invalid_api_key" in text
+        or "401" in text
+        or ("expired" in text)
+        or "token is not active" in text
+        or "unauthorized" in text
+    ):
         return True, (
             "Your API key was rejected — it's invalid or expired. Update "
             "it in Settings, then run again."
@@ -116,7 +133,8 @@ class LLM:
 
         try:
             self.temperature = (
-                temperature if temperature is not None
+                temperature
+                if temperature is not None
                 else float(os.environ.get("OPENAI_TEMPERATURE", "0"))
             )
         except ValueError:
@@ -147,7 +165,11 @@ class LLM:
         self.model = chain[0] if chain else ""
 
         # `mode` is surfaced in the report/history ("llm_mode"). Keep it truthful.
-        self.mode = f"{self.provider}:{self.model}" if self.api_key and self.model else "unconfigured"
+        self.mode = (
+            f"{self.provider}:{self.model}"
+            if self.api_key and self.model
+            else "unconfigured"
+        )
         self._client = None  # lazily created
         self._usage_callback = usage_callback
         # The single OpenAI client is shared across agents and is safe to call
@@ -215,7 +237,9 @@ class LLM:
             print(f"[brain] model '{model}' failed ({reason}); no more fallbacks")
 
     # ------------------------------------------------------------------ openai
-    def _complete_openai(self, system: str, user: str, model: str) -> Tuple[Dict[str, Any], Dict[str, int]]:
+    def _complete_openai(
+        self, system: str, user: str, model: str
+    ) -> Tuple[Dict[str, Any], Dict[str, int]]:
         if self._client is None:
             with self._client_lock:
                 if self._client is None:
@@ -257,7 +281,9 @@ class LLM:
             # temperature. Detect that specific rejection and retry using the
             # model's default rather than failing the whole run.
             if self.temperature != 1 and _temperature_unsupported(exc):
-                print(f"[brain] '{model}' rejects temperature={self.temperature}; retrying with model default")
+                print(
+                    f"[brain] '{model}' rejects temperature={self.temperature}; retrying with model default"
+                )
                 resp = _create(with_temperature=False)
             else:
                 raise

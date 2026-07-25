@@ -65,8 +65,11 @@ MUTED = "64748B"
 STATUS_HEX = {"PASS": "16A34A", "FAIL": "DC2626", "BLOCKED": "64748B"}
 STATUS_SOFT = {"PASS": "DCFCE7", "FAIL": "FEE2E2", "BLOCKED": "E2E8F0"}
 SEVERITY_HEX = {
-    "Critical": "B91C1C", "High": "EF4444", "Medium": "F59E0B",
-    "Low": "0891B2", "None": "94A3B8",
+    "Critical": "B91C1C",
+    "High": "EF4444",
+    "Medium": "F59E0B",
+    "Low": "0891B2",
+    "None": "94A3B8",
 }
 
 
@@ -114,19 +117,27 @@ class ReportGeneratorAgent:
 
         # Screenshots as base64, keyed by test id (evidence embedded in the report).
         shots: Dict[str, str] = {
-            r.test_id: r.screenshot_b64 for r in results if getattr(r, "screenshot_b64", None)
+            r.test_id: r.screenshot_b64
+            for r in results
+            if getattr(r, "screenshot_b64", None)
         }
 
         stem = os.path.splitext(os.path.join(self.out_dir, filename))[0]
         written: List[str] = []
         for fmt in fmts:
             try:
-                written.append(self._write(df, display_df, cases, stem, fmt, shots, stats, meta))
+                written.append(
+                    self._write(df, display_df, cases, stem, fmt, shots, stats, meta)
+                )
             except Exception as exc:  # noqa: BLE001 - keep other formats alive
                 print(f"[report] {fmt} write failed ({exc})")
                 if fmt == "xlsx":  # guarantee at least a CSV if Excel breaks
                     try:
-                        written.append(self._write(df, display_df, cases, stem, "csv", shots, stats, meta))
+                        written.append(
+                            self._write(
+                                df, display_df, cases, stem, "csv", shots, stats, meta
+                            )
+                        )
                     except Exception:  # noqa: BLE001
                         pass
 
@@ -141,9 +152,17 @@ class ReportGeneratorAgent:
         return written[0]
 
     # ------------------------------------------------------------------ writers
-    def _write(self, df, display_df, cases: List[TestCase], stem: str, fmt: str,
-               shots: Optional[Dict[str, str]], stats: Dict[str, Any],
-               meta: Dict[str, Any]) -> str:
+    def _write(
+        self,
+        df,
+        display_df,
+        cases: List[TestCase],
+        stem: str,
+        fmt: str,
+        shots: Optional[Dict[str, str]],
+        stats: Dict[str, Any],
+        meta: Dict[str, Any],
+    ) -> str:
         import pandas as pd
 
         shots = shots or {}
@@ -170,7 +189,9 @@ class ReportGeneratorAgent:
             display_df.to_json(path, orient="records", indent=2, force_ascii=False)
         elif fmt == "html":
             with open(path, "w", encoding="utf-8") as fh:
-                fh.write(self._html_report(display_df, stats, meta, self._html_shots(shots)))
+                fh.write(
+                    self._html_report(display_df, stats, meta, self._html_shots(shots))
+                )
         else:
             raise ValueError(f"Unsupported report format: {fmt}")
         return path
@@ -215,26 +236,36 @@ class ReportGeneratorAgent:
                 sev = "None"
             severity[sev] = severity.get(sev, 0) + 1
 
-        crit_high = int(sum(1 for s in fails["Severity"].fillna("None")
-                            if str(s) in ("Critical", "High")))
+        crit_high = int(
+            sum(
+                1
+                for s in fails["Severity"].fillna("None")
+                if str(s) in ("Critical", "High")
+            )
+        )
 
         # Top issues (executive attention list), worst severity first.
         sev_rank = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3, "None": 4}
         top_issues = []
         for _, r in fails.iterrows():
-            top_issues.append({
-                "id": r.get("Test ID", ""),
-                "module": r.get("Module", ""),
-                "scenario": r.get("Test Scenario", ""),
-                "status": r.get("Status", ""),
-                "severity": str(r.get("Severity", "None") or "None"),
-                "root_cause": r.get("Root Cause", "") or r.get("Remarks", ""),
-                "fix": r.get("Suggested Fix", ""),
-            })
+            top_issues.append(
+                {
+                    "id": r.get("Test ID", ""),
+                    "module": r.get("Module", ""),
+                    "scenario": r.get("Test Scenario", ""),
+                    "status": r.get("Status", ""),
+                    "severity": str(r.get("Severity", "None") or "None"),
+                    "root_cause": r.get("Root Cause", "") or r.get("Remarks", ""),
+                    "fix": r.get("Suggested Fix", ""),
+                }
+            )
         top_issues.sort(key=lambda x: sev_rank.get(x["severity"], 4))
 
         return {
-            "total": total, "passed": passed, "failed": failed, "blocked": blocked,
+            "total": total,
+            "passed": passed,
+            "failed": failed,
+            "blocked": blocked,
             "pass_rate": _pct(passed, total),
             "crit_high": crit_high,
             "by_module": _breakdown("Module"),
@@ -266,12 +297,28 @@ class ReportGeneratorAgent:
 
         # Reasonable, capped column widths.
         widths = {
-            "Test ID": 12, "Module": 22, "Priority": 10, "Type": 14, "Role": 12,
-            "Environment": 14, "Test Scenario": 40, "Description": 44,
-            "Preconditions": 30, "Acceptance Criteria": 34, "Test Data Used": 22,
-            "Steps Performed": 38, "Step Details": 40, "Expected Result": 34,
-            "Actual Result": 34, "Status": 11, "Severity": 11, "Remarks": 34,
-            "Root Cause": 34, "Suggested Fix": 34, "Error": 30, "Screenshot": 16,
+            "Test ID": 12,
+            "Module": 22,
+            "Priority": 10,
+            "Type": 14,
+            "Role": 12,
+            "Environment": 14,
+            "Test Scenario": 40,
+            "Description": 44,
+            "Preconditions": 30,
+            "Acceptance Criteria": 34,
+            "Test Data Used": 22,
+            "Steps Performed": 38,
+            "Step Details": 40,
+            "Expected Result": 34,
+            "Actual Result": 34,
+            "Status": 11,
+            "Severity": 11,
+            "Remarks": 34,
+            "Root Cause": 34,
+            "Suggested Fix": 34,
+            "Error": 30,
+            "Screenshot": 16,
         }
         for i, name in enumerate(cols, start=1):
             ws.column_dimensions[get_column_letter(i)].width = widths.get(name, 20)
@@ -294,7 +341,9 @@ class ReportGeneratorAgent:
                     cell.font = Font(bold=True, color=hexc)
                     cell.alignment = Alignment(horizontal="center")
 
-    def _summary_sheet(self, writer, stats: Dict[str, Any], meta: Dict[str, Any]) -> None:
+    def _summary_sheet(
+        self, writer, stats: Dict[str, Any], meta: Dict[str, Any]
+    ) -> None:
         """An executive-summary sheet: KPIs, run context, breakdowns + a chart."""
         from openpyxl.chart import BarChart, Reference
         from openpyxl.styles import Alignment, Font, PatternFill
@@ -310,8 +359,11 @@ class ReportGeneratorAgent:
 
         title = ws.cell(row=1, column=1, value="QA Copilot — Executive Summary")
         title.font = Font(bold=True, size=16, color=INK)
-        ws.cell(row=2, column=1,
-                value=f"Generated {self._fmt_date(meta.get('generated_at'))}").font = Font(color=MUTED)
+        ws.cell(
+            row=2,
+            column=1,
+            value=f"Generated {self._fmt_date(meta.get('generated_at'))}",
+        ).font = Font(color=MUTED)
 
         # Run context.
         r = 4
@@ -380,7 +432,9 @@ class ReportGeneratorAgent:
         for i, h in enumerate(("Passed", "Failed", "Blocked", "Pass rate")):
             ws.cell(row=r, column=2 + i, value=h).font = Font(bold=True)
         r += 1
-        for mod, d in sorted(stats["by_module"].items(), key=lambda kv: -kv[1]["total"]):
+        for mod, d in sorted(
+            stats["by_module"].items(), key=lambda kv: -kv[1]["total"]
+        ):
             ws.cell(row=r, column=1, value=mod)
             ws.cell(row=r, column=2, value=d["PASS"])
             ws.cell(row=r, column=3, value=d["FAIL"])
@@ -428,8 +482,9 @@ class ReportGeneratorAgent:
         parts.append("</div>")
         return "".join(parts)
 
-    def _html_report(self, display_df, stats: Dict[str, Any], meta: Dict[str, Any],
-                     shots_html: str) -> str:
+    def _html_report(
+        self, display_df, stats: Dict[str, Any], meta: Dict[str, Any], shots_html: str
+    ) -> str:
         table_html = self._html_table(display_df)
         exec_html = self._html_exec(stats, meta)
         return (
@@ -450,10 +505,16 @@ class ReportGeneratorAgent:
         health = "Healthy" if rate >= 90 else "At risk" if rate >= 70 else "Critical"
         health_cls = "ok" if rate >= 90 else "warn" if rate >= 70 else "fail"
         chips = []
-        chips.append(f"<span class='chip'>{_html.escape(str(meta.get('mode', '—')).title())}</span>")
-        chips.append(f"<span class='chip'>{'Simulated' if meta.get('simulate') else 'Real browser'}</span>")
+        chips.append(
+            f"<span class='chip'>{_html.escape(str(meta.get('mode', '—')).title())}</span>"
+        )
+        chips.append(
+            f"<span class='chip'>{'Simulated' if meta.get('simulate') else 'Real browser'}</span>"
+        )
         if meta.get("llm_mode"):
-            chips.append(f"<span class='chip'>{_html.escape(str(meta['llm_mode']))}</span>")
+            chips.append(
+                f"<span class='chip'>{_html.escape(str(meta['llm_mode']))}</span>"
+            )
         for env in (meta.get("environments") or [])[:4]:
             chips.append(f"<span class='chip'>{_html.escape(str(env))}</span>")
 
@@ -499,8 +560,10 @@ class ReportGeneratorAgent:
 
     def _html_top_issues(self, issues: List[Dict[str, Any]]) -> str:
         if not issues:
-            return ("<section class='card issues'><h3>Top issues</h3>"
-                    "<p class='clean'>✓ No failures or blocked tests — all clear.</p></section>")
+            return (
+                "<section class='card issues'><h3>Top issues</h3>"
+                "<p class='clean'>✓ No failures or blocked tests — all clear.</p></section>"
+            )
         rows = []
         for it in issues[:12]:
             sev = it["severity"]
@@ -527,20 +590,28 @@ class ReportGeneratorAgent:
         body_rows = []
         for _, row in display_df.iterrows():
             status = str(row.get("Status", "")) if "Status" in cols else ""
-            tr_cls = f" class='row-{_html.escape(status)}'" if status in STATUS_HEX else ""
+            tr_cls = (
+                f" class='row-{_html.escape(status)}'" if status in STATUS_HEX else ""
+            )
             tds = []
             for c in cols:
                 val = "" if row[c] is None else str(row[c])
                 if c == "Status" and val in STATUS_HEX:
-                    tds.append(f"<td><span class='badge b-{_html.escape(val)}'>{_html.escape(val)}</span></td>")
+                    tds.append(
+                        f"<td><span class='badge b-{_html.escape(val)}'>{_html.escape(val)}</span></td>"
+                    )
                 elif c == "Severity" and val:
                     sev = val if val in SEVERITY_HEX else "None"
-                    tds.append(f"<td><span class='sev sev-{_html.escape(sev)}'>{_html.escape(val)}</span></td>")
+                    tds.append(
+                        f"<td><span class='sev sev-{_html.escape(sev)}'>{_html.escape(val)}</span></td>"
+                    )
                 else:
                     tds.append(f"<td>{_html.escape(val)}</td>")
             body_rows.append(f"<tr{tr_cls}>{''.join(tds)}</tr>")
-        return (f"<table class='data'><thead><tr>{head}</tr></thead>"
-                f"<tbody>{''.join(body_rows)}</tbody></table>")
+        return (
+            f"<table class='data'><thead><tr>{head}</tr></thead>"
+            f"<tbody>{''.join(body_rows)}</tbody></table>"
+        )
 
     # ------------------------------------------------------------- svg charts
     @staticmethod
@@ -573,11 +644,15 @@ class ReportGeneratorAgent:
 
     @staticmethod
     def _donut_legend(s: Dict[str, Any]) -> str:
-        items = [("Passed", s["passed"], "#16A34A"), ("Failed", s["failed"], "#DC2626"),
-                 ("Blocked", s["blocked"], "#64748B")]
+        items = [
+            ("Passed", s["passed"], "#16A34A"),
+            ("Failed", s["failed"], "#DC2626"),
+            ("Blocked", s["blocked"], "#64748B"),
+        ]
         li = "".join(
             f"<div class='lg'><span class='dot' style='background:{c}'></span>"
-            f"{l} <b>{v}</b></div>" for l, v, c in items
+            f"{l} <b>{v}</b></div>"
+            for l, v, c in items
         )
         return f"<div class='legend'>{li}</div>"
 
@@ -594,16 +669,26 @@ class ReportGeneratorAgent:
         y = top
         for name, d in rows:
             total = d["total"] or 1
-            segs = [("#16A34A", d["PASS"]), ("#DC2626", d["FAIL"]), ("#64748B", d["BLOCKED"])]
+            segs = [
+                ("#16A34A", d["PASS"]),
+                ("#DC2626", d["FAIL"]),
+                ("#64748B", d["BLOCKED"]),
+            ]
             label = (name[:18] + "…") if len(name) > 19 else name
-            out.append(f"<text x='0' y='{y + bar_h - 6}' font-size='12' fill='#334155'>{_html.escape(label)}</text>")
-            out.append(f"<rect x='{label_w}' y='{y}' width='{track_w}' height='{bar_h}' rx='5' fill='#EEF2F7'/>")
+            out.append(
+                f"<text x='0' y='{y + bar_h - 6}' font-size='12' fill='#334155'>{_html.escape(label)}</text>"
+            )
+            out.append(
+                f"<rect x='{label_w}' y='{y}' width='{track_w}' height='{bar_h}' rx='5' fill='#EEF2F7'/>"
+            )
             x = label_w
             for color, val in segs:
                 if val <= 0:
                     continue
                 w = track_w * val / total
-                out.append(f"<rect x='{x:.1f}' y='{y}' width='{w:.1f}' height='{bar_h}' rx='5' fill='{color}'/>")
+                out.append(
+                    f"<rect x='{x:.1f}' y='{y}' width='{w:.1f}' height='{bar_h}' rx='5' fill='{color}'/>"
+                )
                 x += w
             out.append(
                 f"<text x='{label_w + track_w + 8}' y='{y + bar_h - 6}' font-size='11' font-weight='700' "
@@ -629,16 +714,26 @@ class ReportGeneratorAgent:
         for name, val in data:
             color = "#" + SEVERITY_HEX.get(name, "94A3B8")
             w = track_w * val / mx
-            out.append(f"<text x='0' y='{y + bar_h - 6}' font-size='12' fill='#334155'>{_html.escape(name)}</text>")
-            out.append(f"<rect x='{label_w}' y='{y}' width='{track_w}' height='{bar_h}' rx='5' fill='#EEF2F7'/>")
-            out.append(f"<rect x='{label_w}' y='{y}' width='{w:.1f}' height='{bar_h}' rx='5' fill='{color}'/>")
-            out.append(f"<text x='{label_w + w + 8:.1f}' y='{y + bar_h - 6}' font-size='11' font-weight='700' fill='#334155'>{val}</text>")
+            out.append(
+                f"<text x='0' y='{y + bar_h - 6}' font-size='12' fill='#334155'>{_html.escape(name)}</text>"
+            )
+            out.append(
+                f"<rect x='{label_w}' y='{y}' width='{track_w}' height='{bar_h}' rx='5' fill='#EEF2F7'/>"
+            )
+            out.append(
+                f"<rect x='{label_w}' y='{y}' width='{w:.1f}' height='{bar_h}' rx='5' fill='{color}'/>"
+            )
+            out.append(
+                f"<text x='{label_w + w + 8:.1f}' y='{y + bar_h - 6}' font-size='11' font-weight='700' fill='#334155'>{val}</text>"
+            )
             y += bar_h + gap
         out.append("</svg>")
         return "".join(out)
 
     # ------------------------------------------------------------------ helpers
-    def _resolve_formats(self, filename: str, formats: Optional[List[str]]) -> List[str]:
+    def _resolve_formats(
+        self, filename: str, formats: Optional[List[str]]
+    ) -> List[str]:
         if formats:
             chosen = [f.lower().lstrip(".") for f in formats]
         else:
@@ -689,7 +784,9 @@ class ReportGeneratorAgent:
             "Priority": case.priority,
             "Type": case.test_type,
             "Role": case.role or "default",
-            "Environment": (result.role if result and result.role else (case.role or "default")),
+            "Environment": (
+                result.role if result and result.role else (case.role or "default")
+            ),
             "Test Scenario": case.scenario,
             "Description": case.description,
             "Preconditions": case.preconditions,

@@ -31,13 +31,23 @@ def _env_int(name: str, default: int) -> int:
 
 
 class CrawlerAgent:
-    def __init__(self, simulate: bool = False, timeout_ms: int = 15000,
-                 max_pages: int = None, max_depth: int = None) -> None:
+    def __init__(
+        self,
+        simulate: bool = False,
+        timeout_ms: int = 15000,
+        max_pages: int = None,
+        max_depth: int = None,
+    ) -> None:
         self.simulate = simulate
         self.timeout_ms = timeout_ms
         # Per-run overrides win; otherwise fall back to env defaults.
-        self.max_pages = max(1, int(max_pages) if max_pages else _env_int("QA_CRAWL_PAGES", 12))
-        self.max_depth = max(0, int(max_depth) if max_depth is not None else _env_int("QA_CRAWL_DEPTH", 2))
+        self.max_pages = max(
+            1, int(max_pages) if max_pages else _env_int("QA_CRAWL_PAGES", 12)
+        )
+        self.max_depth = max(
+            0,
+            int(max_depth) if max_depth is not None else _env_int("QA_CRAWL_DEPTH", 2),
+        )
 
     def run(self, environment: Environment) -> CrawlResult:
         if self.simulate or not environment.base_url:
@@ -77,7 +87,9 @@ class CrawlerAgent:
             while queue and len(visited) < self.max_pages:
                 url, depth = queue.popleft()
                 try:
-                    page.goto(url, timeout=self.timeout_ms, wait_until="domcontentloaded")
+                    page.goto(
+                        url, timeout=self.timeout_ms, wait_until="domcontentloaded"
+                    )
                 except Exception:  # noqa: BLE001 - skip unreachable pages
                     continue
                 visited.append(url)
@@ -85,13 +97,18 @@ class CrawlerAgent:
 
                 for a in page.query_selector_all("a[href]"):
                     href = a.get_attribute("href") or ""
-                    if not href or href.startswith(("#", "javascript:", "mailto:", "tel:")):
+                    if not href or href.startswith(
+                        ("#", "javascript:", "mailto:", "tel:")
+                    ):
                         continue
                     absolute = self._norm(urljoin(url, href))
                     page_links.append(absolute)
                     all_links.append(absolute)
-                    if (depth < self.max_depth and absolute not in seen
-                            and self._same_origin(base, absolute)):
+                    if (
+                        depth < self.max_depth
+                        and absolute not in seen
+                        and self._same_origin(base, absolute)
+                    ):
                         seen.add(absolute)
                         queue.append((absolute, depth + 1))
 
@@ -99,26 +116,36 @@ class CrawlerAgent:
                     action = urljoin(url, form.get_attribute("action") or url)
                     fields = form.query_selector_all("input, textarea, select")
                     field_types = [
-                        (inp.get_attribute("type") or inp.evaluate("e => e.tagName.toLowerCase()"))
+                        (
+                            inp.get_attribute("type")
+                            or inp.evaluate("e => e.tagName.toLowerCase()")
+                        )
                         for inp in fields
                     ]
                     kind = self._classify_form(field_types, form.inner_text())
-                    forms.append({
-                        "action": action, "kind": kind, "fields": field_types, "page": url,
-                        "selectors": [self._best_selector(inp) for inp in fields],
-                    })
+                    forms.append(
+                        {
+                            "action": action,
+                            "kind": kind,
+                            "fields": field_types,
+                            "page": url,
+                            "selectors": [self._best_selector(inp) for inp in fields],
+                        }
+                    )
 
                 for inp in page.query_selector_all("input, textarea, select"):
                     itype = inp.get_attribute("type") or "text"
                     if itype in ("hidden", "submit", "button", "reset"):
                         continue
-                    inputs.append({
-                        "type": itype,
-                        "name": inp.get_attribute("name") or "",
-                        "placeholder": inp.get_attribute("placeholder") or "",
-                        "selector": self._best_selector(inp),
-                        "page": url,
-                    })
+                    inputs.append(
+                        {
+                            "type": itype,
+                            "name": inp.get_attribute("name") or "",
+                            "placeholder": inp.get_attribute("placeholder") or "",
+                            "selector": self._best_selector(inp),
+                            "page": url,
+                        }
+                    )
             browser.close()
 
         # De-dupe inputs by selector, keep a workable cap.
@@ -164,10 +191,16 @@ class CrawlerAgent:
             url=base,
             pages=[base, urljoin(base, "/login"), urljoin(base, "/search")],
             forms=[
-                {"action": urljoin(base, "/login"), "kind": "login",
-                 "fields": ["text", "password"]},
-                {"action": urljoin(base, "/search"), "kind": "search",
-                 "fields": ["search"]},
+                {
+                    "action": urljoin(base, "/login"),
+                    "kind": "login",
+                    "fields": ["text", "password"],
+                },
+                {
+                    "action": urljoin(base, "/search"),
+                    "kind": "search",
+                    "fields": ["search"],
+                },
             ],
             links=[urljoin(base, p) for p in ("/", "/products", "/cart", "/account")],
             inputs=[

@@ -28,16 +28,24 @@ def _bool(name: str, default: bool) -> bool:
 
 
 def configured() -> bool:
-    return bool(os.environ.get("SMTP_HOST") and os.environ.get("SMTP_FROM", os.environ.get("SMTP_USER")))
+    return bool(
+        os.environ.get("SMTP_HOST")
+        and os.environ.get("SMTP_FROM", os.environ.get("SMTP_USER"))
+    )
 
 
 def base_url() -> str:
     return (os.environ.get("APP_BASE_URL", "") or "").rstrip("/")
 
 
-def send(to_addr: str, subject: str, body_text: str, body_html: str = "") -> Tuple[bool, str]:
+def send(
+    to_addr: str, subject: str, body_text: str, body_html: str = ""
+) -> Tuple[bool, str]:
     if not configured():
-        return False, "Email isn't configured on the server (set SMTP_HOST, SMTP_FROM, credentials)."
+        return (
+            False,
+            "Email isn't configured on the server (set SMTP_HOST, SMTP_FROM, credentials).",
+        )
     host = os.environ["SMTP_HOST"]
     port = int(os.environ.get("SMTP_PORT", "587"))
     user = os.environ.get("SMTP_USER", "")

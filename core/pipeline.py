@@ -20,8 +20,15 @@ from agents.result_capture import ResultCaptureAgent
 from agents.test_generator import TestGeneratorAgent
 from core.llm import LLM, LLMError
 from parsers.document_parser import parse_document
-from utils.schemas import (DocumentType, Environment, ExecutionResult,
-                           PipelineCancelled, Scenario, TestCase, Verdict)
+from utils.schemas import (
+    DocumentType,
+    Environment,
+    ExecutionResult,
+    PipelineCancelled,
+    Scenario,
+    TestCase,
+    Verdict,
+)
 from utils.urls import ensure_scheme
 
 
@@ -31,16 +38,18 @@ class PipelineConfig:
     base_url: str = ""
     username: str = ""
     password: str = ""
-    simulate: bool = False       # REAL Playwright execution by default
+    simulate: bool = False  # REAL Playwright execution by default
     headless: bool = True
     out_dir: str = "outputs"
     report_name: str = "report.xlsx"
-    report_formats: List[str] = field(default_factory=lambda: ["xlsx", "csv", "json", "html"])
+    report_formats: List[str] = field(
+        default_factory=lambda: ["xlsx", "csv", "json", "html"]
+    )
     report_columns: Optional[List[str]] = None
-    checks: List[str] = field(default_factory=list)   # extra: smoke | a11y | visual
-    trace: bool = False           # capture a downloadable Playwright trace
-    video: bool = False           # record a video of the run
-    parallel: int = 1             # run test cases across N parallel browsers
+    checks: List[str] = field(default_factory=list)  # extra: smoke | a11y | visual
+    trace: bool = False  # capture a downloadable Playwright trace
+    video: bool = False  # record a video of the run
+    parallel: int = 1  # run test cases across N parallel browsers
     # Per-user LLM credentials. An empty value means the user has not set a key.
     openai_key: Optional[str] = ""
     openai_base_url: Optional[str] = None
@@ -61,12 +70,16 @@ class PipelineConfig:
 
 
 class QAPipeline:
-    def __init__(self, config: PipelineConfig, progress: Optional[Callable[[str], None]] = None) -> None:
+    def __init__(
+        self, config: PipelineConfig, progress: Optional[Callable[[str], None]] = None
+    ) -> None:
         self.config = config
         self.progress = progress or (lambda msg: print(msg))
         self.llm = LLM(
-            api_key=config.openai_key, base_url=config.openai_base_url,
-            provider=config.openai_provider, model=config.openai_model,
+            api_key=config.openai_key,
+            base_url=config.openai_base_url,
+            provider=config.openai_provider,
+            model=config.openai_model,
             usage_callback=config.usage_callback,
         )
         self.document_agent = DocumentAgent(self.llm)
@@ -100,8 +113,11 @@ class QAPipeline:
             return self.config.environments
         return [
             Environment(
-                name="default", role="user", base_url=self.config.base_url,
-                username=self.config.username, password=self.config.password,
+                name="default",
+                role="user",
+                base_url=self.config.base_url,
+                username=self.config.username,
+                password=self.config.password,
             )
         ]
 
@@ -124,7 +140,9 @@ class QAPipeline:
         if workflow == "spec":
             return self._run_spec(plan_text=plan_text, document_path=document_path)
         chain = " -> ".join(self.llm.models)
-        self.progress(f"[brain] LLM models = {chain}; execution = {'simulate' if self.config.simulate else 'REAL Playwright'}")
+        self.progress(
+            f"[brain] LLM models = {chain}; execution = {'simulate' if self.config.simulate else 'REAL Playwright'}"
+        )
         self._ck()
 
         finished_cases: Optional[List[Dict[str, Any]]] = None
@@ -136,25 +154,38 @@ class QAPipeline:
         environments = self._environments()
         # GitHub with NO environment URL => review the repository's code instead
         # of driving a browser against a live site.
-        review_mode = bool(github_url) and not any((e.base_url or "").strip() for e in environments)
+        review_mode = bool(github_url) and not any(
+            (e.base_url or "").strip() for e in environments
+        )
 
         # Re-run of specific, already-generated cases: execute them directly and
         # skip intake + generation entirely (a fast, deterministic re-run).
         if cases:
-            all_cases, all_results, all_verdicts = self._run_selected_cases(cases, environments)
+            all_cases, all_results, all_verdicts = self._run_selected_cases(
+                cases, environments
+            )
         elif review_mode:
             from agents.code_reviewer import CodeReviewAgent
-            self.progress("[1/3] Code review mode — no environment URL; reviewing the repository source")
+
+            self.progress(
+                "[1/3] Code review mode — no environment URL; reviewing the repository source"
+            )
             self._ck()
             all_cases, all_results, all_verdicts = CodeReviewAgent(self.llm).review(
-                github_url, token=github_token, progress=self.progress,
+                github_url,
+                token=github_token,
+                progress=self.progress,
             )
             self._ck()
             # In addition to the review, generate a comprehensive unit-test suite
             # for the repository (opt-out via QA_GITHUB_UNIT_TESTS=false) and, by
             # default, EXECUTE it against a clone so the report shows real
             # pass/fail (opt-out via QA_GITHUB_UNIT_TEST_EXEC=false).
-            if os.environ.get("QA_GITHUB_UNIT_TESTS", "true").lower() not in ("0", "false", "no"):
+            if os.environ.get("QA_GITHUB_UNIT_TESTS", "true").lower() not in (
+                "0",
+                "false",
+                "no",
+            ):
                 try:
                     uc, ur, uv = self._repo_unit_tests(github_url, github_token)
                     all_cases += uc
@@ -162,30 +193,43 @@ class QAPipeline:
                     all_verdicts += uv
                 except LLMError:
                     raise
-                except Exception as exc:  # noqa: BLE001 - unit-test step must not kill the review
+                except (
+                    Exception
+                ) as exc:  # noqa: BLE001 - unit-test step must not kill the review
                     self.progress(f"[unit-tests] skipped: {exc}")
         else:
             # --- [1/6] Intake / Document Understanding ---
             if github_url and not plan_text and not document_path:
                 from parsers.github_source import fetch_repo_plan
+
                 plan_text = fetch_repo_plan(github_url, token=github_token)
                 self.progress(f"[1/6] Intake: understood GitHub repo {github_url}")
             if document_path:
                 parsed = parse_document(document_path)
-                self.progress(f"[1/6] Intake: parsed '{parsed.source}' -> {parsed.doc_type.value}")
+                self.progress(
+                    f"[1/6] Intake: parsed '{parsed.source}' -> {parsed.doc_type.value}"
+                )
                 if parsed.doc_type == DocumentType.TEST_CASES:
                     finished_cases = parsed.test_cases
                 else:
                     plan_text = parsed.text
             if finished_cases is None and plan_text:
                 base_scenarios = self.document_agent.run(plan_text)
-                self.progress(f"[1/6] Understanding: {len(base_scenarios)} scenarios extracted")
+                self.progress(
+                    f"[1/6] Understanding: {len(base_scenarios)} scenarios extracted"
+                )
             elif finished_cases is not None:
-                self.progress(f"[1/6] Using {len(finished_cases)} finished test cases from document")
+                self.progress(
+                    f"[1/6] Using {len(finished_cases)} finished test cases from document"
+                )
             else:
-                self.progress("[1/6] Generate mode: will crawl each site to derive scenarios")
+                self.progress(
+                    "[1/6] Generate mode: will crawl each site to derive scenarios"
+                )
 
-            for env in environments:  # guarantee a scheme so navigation never gets BLOCKED
+            for (
+                env
+            ) in environments:  # guarantee a scheme so navigation never gets BLOCKED
                 env.base_url = ensure_scheme(env.base_url)
 
             checks = [c.lower() for c in (self.config.checks or [])]
@@ -200,12 +244,18 @@ class QAPipeline:
                     # Ground selectors in the real DOM when we can afford a crawl.
                     if env.base_url and checks:
                         crawl = self.crawler.run(env)
-                    cases = self.generator.run(base_scenarios, env.base_url, env.role, crawl=crawl)
+                    cases = self.generator.run(
+                        base_scenarios, env.base_url, env.role, crawl=crawl
+                    )
                 else:
                     crawl = self.crawler.run(env)
                     scen = self.document_agent.scenarios_from_crawl(crawl, env.role)
-                    cases = self.generator.run(scen, env.base_url, env.role, crawl=crawl)
-                cases += self.generator.access_matrix_cases(environments, env.role, env.base_url)
+                    cases = self.generator.run(
+                        scen, env.base_url, env.role, crawl=crawl
+                    )
+                cases += self.generator.access_matrix_cases(
+                    environments, env.role, env.base_url
+                )
                 self.progress(f"[2/6] {label}: {len(cases)} test cases generated")
                 self._ck()
 
@@ -238,24 +288,36 @@ class QAPipeline:
 
         # --- [6/6] Report (multiple formats) ---
         import time as _time
+
         report_meta = {
             "generated_at": _time.time(),
-            "mode": ("github" if github_url else "document" if document_path
-                     else "plan" if plan_text else "generate"),
+            "mode": (
+                "github"
+                if github_url
+                else (
+                    "document" if document_path else "plan" if plan_text else "generate"
+                )
+            ),
             "simulate": self.config.simulate,
             "llm_mode": self.llm.mode,
             "environments": [
-                f"{e.name}/{e.role}" + (f" ({e.base_url})" if (e.base_url or "").strip() else "")
+                f"{e.name}/{e.role}"
+                + (f" ({e.base_url})" if (e.base_url or "").strip() else "")
                 for e in environments
             ],
         }
         report_path = self.reporter.generate(
-            all_cases, all_results, all_verdicts,
-            filename=self.config.report_name, formats=self.config.report_formats,
-            columns=self.config.report_columns, meta=report_meta,
+            all_cases,
+            all_results,
+            all_verdicts,
+            filename=self.config.report_name,
+            formats=self.config.report_formats,
+            columns=self.config.report_columns,
+            meta=report_meta,
         )
         report_paths = [
-            os.path.splitext(report_path)[0] + "." + f for f in self.config.report_formats
+            os.path.splitext(report_path)[0] + "." + f
+            for f in self.config.report_formats
         ]
         report_paths = [p for p in report_paths if os.path.exists(p)]
 
@@ -294,8 +356,11 @@ class QAPipeline:
         degrades to generated-only records so the review still completes.
         """
         from agents.unit_test_generator import UnitTestAgent, records_generated
-        from agents.unit_test_runner import (ExistingTestRunner, UnitTestRunner,
-                                             execution_enabled)
+        from agents.unit_test_runner import (
+            ExistingTestRunner,
+            UnitTestRunner,
+            execution_enabled,
+        )
         from parsers.github_source import list_test_files
 
         # 1) Does the repository already ship unit tests?
@@ -313,31 +378,44 @@ class QAPipeline:
             )
             try:
                 records = ExistingTestRunner().run(
-                    github_url, detected.get("langs", []),
-                    token=github_token, progress=self.progress,
+                    github_url,
+                    detected.get("langs", []),
+                    token=github_token,
+                    progress=self.progress,
                 )
             except Exception as exc:  # noqa: BLE001
                 self.progress(f"[unit-tests] existing-test run failed: {exc}")
                 records = None
             if records and records[0]:
                 return records
-            self.progress("[unit-tests] existing tests could not be run — generating a suite instead")
+            self.progress(
+                "[unit-tests] existing tests could not be run — generating a suite instead"
+            )
         else:
-            self.progress("[unit-tests] No existing tests found — generating a unit-test suite")
+            self.progress(
+                "[unit-tests] No existing tests found — generating a unit-test suite"
+            )
 
         # 2) Generate a suite, then execute it (opt-out via env).
         self._ck()
         suites = UnitTestAgent(self.llm).generate_suites(
-            github_url, token=github_token, progress=self.progress,
+            github_url,
+            token=github_token,
+            progress=self.progress,
         )
         records = None
         if suites and execution_enabled():
             try:
                 records = UnitTestRunner().run(
-                    github_url, suites, token=github_token, progress=self.progress,
+                    github_url,
+                    suites,
+                    token=github_token,
+                    progress=self.progress,
                 )
             except Exception as exc:  # noqa: BLE001 - fall back to generated-only
-                self.progress(f"[unit-tests] execution failed, keeping generated tests: {exc}")
+                self.progress(
+                    f"[unit-tests] execution failed, keeping generated tests: {exc}"
+                )
                 records = None
         if records is None:
             records = records_generated(suites)
@@ -370,11 +448,15 @@ class QAPipeline:
 
         self._ck()
         rows = SpecTestDesigner(self.llm).design(
-            spec_text, categories=self.config.spec_categories, progress=self.progress,
+            spec_text,
+            categories=self.config.spec_categories,
+            progress=self.progress,
         )
         if not rows:
-            raise LLMError("No test cases could be designed from this document. "
-                           "Make sure it describes features/requirements to test.")
+            raise LLMError(
+                "No test cases could be designed from this document. "
+                "Make sure it describes features/requirements to test."
+            )
         self.progress(f"[2/3] Designed {len(rows)} test case(s)")
 
         # Optional JIRA push.
@@ -383,15 +465,20 @@ class QAPipeline:
             self._ck()
             try:
                 from backend.services import jira_svc
+
                 res = jira_svc.create_test_cases(
-                    self.config.jira_uid, rows, progress=self.progress,
+                    self.config.jira_uid,
+                    rows,
+                    progress=self.progress,
                 )
                 if res.get("created") or res.get("epics"):
                     epics = res.get("epics") or 0
                     epic_part = f"{epics} epic(s) + " if epics else ""
-                    jira_summary = (f"Created {epic_part}{res.get('created', 0)} test case(s) in "
-                                    f"{res.get('project_key', 'JIRA')}"
-                                    + (f", {res['failed']} failed" if res.get('failed') else ""))
+                    jira_summary = (
+                        f"Created {epic_part}{res.get('created', 0)} test case(s) in "
+                        f"{res.get('project_key', 'JIRA')}"
+                        + (f", {res['failed']} failed" if res.get("failed") else "")
+                    )
                 elif res.get("error"):
                     jira_summary = f"JIRA push failed: {res['error']}"
                     self.progress(f"[jira] {res['error']}")
@@ -409,8 +496,10 @@ class QAPipeline:
             "categories": summarize_by_category(rows),
         }
         written = SpecReportWriter(out_dir=f"{self.config.out_dir}/reports").generate(
-            rows, filename=self.config.report_name,
-            formats=self.config.report_formats, meta=meta,
+            rows,
+            filename=self.config.report_name,
+            formats=self.config.report_formats,
+            meta=meta,
         )
         report_path = None
         for pref in ("xlsx", "csv"):
@@ -421,8 +510,10 @@ class QAPipeline:
             if report_path:
                 break
         report_path = report_path or (written[0] if written else "")
-        self.progress(f"[3/3] Test-case document written -> {report_path} "
-                      f"(+{max(0, len(written) - 1)} other formats)")
+        self.progress(
+            f"[3/3] Test-case document written -> {report_path} "
+            f"(+{max(0, len(written) - 1)} other formats)"
+        )
 
         return {
             "scenarios": [],
@@ -479,19 +570,32 @@ class QAPipeline:
         cases, results, verdicts = [], [], []
         if "visual" in checks:
             from agents.visual_agent import VisualAgent
-            self.progress(f"[+] {label}: visual regression on {len(getattr(crawl, 'pages', []) or [])} page(s)")
+
+            self.progress(
+                f"[+] {label}: visual regression on {len(getattr(crawl, 'pages', []) or [])} page(s)"
+            )
             c, r, v = VisualAgent(headless=self.config.headless).run(crawl, env)
-            cases += c; results += r; verdicts += v
+            cases += c
+            results += r
+            verdicts += v
         if "smoke" in checks:
             from agents.smoke_agent import SmokeAgent
-            self.progress(f"[+] {label}: smoke sweep on {len(getattr(crawl, 'pages', []) or [])} page(s)")
+
+            self.progress(
+                f"[+] {label}: smoke sweep on {len(getattr(crawl, 'pages', []) or [])} page(s)"
+            )
             c, r, v = SmokeAgent(headless=self.config.headless).run(crawl, env)
-            cases += c; results += r; verdicts += v
+            cases += c
+            results += r
+            verdicts += v
         if "a11y" in checks:
             from agents.a11y_agent import A11yAgent
+
             self.progress(f"[+] {label}: accessibility audit")
             c, r, v = A11yAgent(headless=self.config.headless).run(crawl, env)
-            cases += c; results += r; verdicts += v
+            cases += c
+            results += r
+            verdicts += v
         return cases, results, verdicts
 
     def _collect_exec_artifacts(self, report_path: str) -> List[str]:
@@ -513,11 +617,15 @@ class QAPipeline:
         return collected
 
     @staticmethod
-    def _write_screenshots_zip(report_path: str, results: List[ExecutionResult]) -> Optional[str]:
+    def _write_screenshots_zip(
+        report_path: str, results: List[ExecutionResult]
+    ) -> Optional[str]:
         import base64
         import zipfile
 
-        shots = [(r, r.screenshot_b64) for r in results if getattr(r, "screenshot_b64", None)]
+        shots = [
+            (r, r.screenshot_b64) for r in results if getattr(r, "screenshot_b64", None)
+        ]
         if not shots:
             return None
         zip_path = os.path.splitext(report_path)[0] + "_screenshots.zip"

@@ -43,6 +43,7 @@ os.makedirs(_OUTPUTS, exist_ok=True)
 def _start_background() -> None:
     try:
         from backend.services import scheduler
+
         scheduler.start()
     except Exception as exc:  # noqa: BLE001 - scheduler is best-effort
         print(f"[startup] scheduler not started: {exc}")

@@ -104,9 +104,13 @@ def signup(name: str, email: str, password: str) -> Dict[str, Any]:
     if len(password or "") < 6:
         raise AuthError("Password must be at least 6 characters")
     data = _request(
-        "POST", "/auth/v1/signup",
-        {"email": email, "password": password,
-         "data": {"name": (name or "").strip() or email.split("@")[0]}},
+        "POST",
+        "/auth/v1/signup",
+        {
+            "email": email,
+            "password": password,
+            "data": {"name": (name or "").strip() or email.split("@")[0]},
+        },
     )
     session = _session(data)
     # With email confirmation OFF, signup returns a session immediately.
@@ -129,7 +133,8 @@ def verify_code(email: str, code: str) -> Dict[str, Any]:
     if not code:
         raise AuthError("Enter the 6-digit code from your email")
     data = _request(
-        "POST", "/auth/v1/verify",
+        "POST",
+        "/auth/v1/verify",
         {"type": "signup", "email": email, "token": code},
     )
     session = _session(data)
@@ -151,7 +156,8 @@ def resend(email: str) -> Dict[str, Any]:
 def login(email: str, password: str) -> Dict[str, Any]:
     email = (email or "").strip().lower()
     data = _request(
-        "POST", "/auth/v1/token?grant_type=password",
+        "POST",
+        "/auth/v1/token?grant_type=password",
         {"email": email, "password": password},
     )
     session = _session(data)
@@ -164,7 +170,8 @@ def refresh(refresh_token: str) -> Dict[str, Any]:
     if not refresh_token:
         raise AuthError("Missing refresh token")
     data = _request(
-        "POST", "/auth/v1/token?grant_type=refresh_token",
+        "POST",
+        "/auth/v1/token?grant_type=refresh_token",
         {"refresh_token": refresh_token},
     )
     session = _session(data)
@@ -212,8 +219,10 @@ def insert_run(token: str, record: Dict[str, Any]) -> bool:
 
     try:
         _request(
-            "POST", f"/rest/v1/{HISTORY_TABLE}",
-            body=record, token=token,
+            "POST",
+            f"/rest/v1/{HISTORY_TABLE}",
+            body=record,
+            token=token,
             extra_headers={"Prefer": "return=minimal"},
         )
         return True
@@ -249,8 +258,10 @@ def insert_credentials(token: str, records: List[Dict[str, Any]]) -> bool:
         return True
     try:
         _request(
-            "POST", f"/rest/v1/{CREDS_TABLE}",
-            body=records, token=token,
+            "POST",
+            f"/rest/v1/{CREDS_TABLE}",
+            body=records,
+            token=token,
             extra_headers={"Prefer": "return=minimal"},
         )
         return True
@@ -293,8 +304,10 @@ def upsert_user_settings(token: str, record: Dict[str, Any]) -> bool:
     """Insert-or-update the signed-in user's settings row (PK = user_id)."""
 
     _request(
-        "POST", f"/rest/v1/{SETTINGS_TABLE}?on_conflict=user_id",
-        body=record, token=token,
+        "POST",
+        f"/rest/v1/{SETTINGS_TABLE}?on_conflict=user_id",
+        body=record,
+        token=token,
         extra_headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
     )
     return True
@@ -317,8 +330,10 @@ def upsert_suite(token: str, record: Dict[str, Any]) -> bool:
     """Insert-or-update one saved suite (PK = id). Raises AuthError on failure."""
 
     _request(
-        "POST", f"/rest/v1/{SUITES_TABLE}?on_conflict=id",
-        body=record, token=token,
+        "POST",
+        f"/rest/v1/{SUITES_TABLE}?on_conflict=id",
+        body=record,
+        token=token,
         extra_headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
     )
     return True
@@ -342,8 +357,10 @@ def delete_credential(token: str, cred_id: str) -> bool:
         return False
     try:
         _request(
-            "DELETE", f"/rest/v1/{CREDS_TABLE}?id=eq.{cid}",
-            token=token, extra_headers={"Prefer": "return=minimal"},
+            "DELETE",
+            f"/rest/v1/{CREDS_TABLE}?id=eq.{cid}",
+            token=token,
+            extra_headers={"Prefer": "return=minimal"},
         )
         return True
     except AuthError as exc:
@@ -413,13 +430,15 @@ def get_llm_settings(token: str, uid: str) -> Optional[Dict[str, Any]]:
 def upsert_llm_settings(token: str, uid: str, provider: str, model: str) -> bool:
     """Store the user's chosen LLM provider and model."""
     try:
-        upsert_user_settings(token, {
-            "user_id": uid,
-            "llm_provider": provider,
-            "llm_model": model,
-        })
+        upsert_user_settings(
+            token,
+            {
+                "user_id": uid,
+                "llm_provider": provider,
+                "llm_model": model,
+            },
+        )
         return True
     except AuthError as exc:
         print(f"[supabase] llm settings write failed: {exc}")
         return False
-

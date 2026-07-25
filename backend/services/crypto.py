@@ -90,5 +90,7 @@ def decrypt(token: str) -> str:
         if not key:
             return ""
         return Fernet(key).decrypt(token.encode("ascii")).decode("utf-8")
-    except Exception:  # noqa: BLE001 - wrong key / corrupt data -> don't leak, don't crash
+    except (
+        Exception
+    ):  # noqa: BLE001 - wrong key / corrupt data -> don't leak, don't crash
         return ""

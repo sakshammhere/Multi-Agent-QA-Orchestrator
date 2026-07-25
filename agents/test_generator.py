@@ -71,12 +71,14 @@ class TestGeneratorAgent:
             sel = i.get("selector")
             if not sel:
                 continue
-            hints.append({
-                "selector": sel,
-                "type": i.get("type", "text"),
-                "name": i.get("name", ""),
-                "placeholder": i.get("placeholder", ""),
-            })
+            hints.append(
+                {
+                    "selector": sel,
+                    "type": i.get("type", "text"),
+                    "name": i.get("name", ""),
+                    "placeholder": i.get("placeholder", ""),
+                }
+            )
         if not hints:
             return "\n"
         return GEN_DOM_CONTEXT.format(dom_json=json.dumps(hints, ensure_ascii=False))
@@ -116,7 +118,9 @@ class TestGeneratorAgent:
         )
 
     # ---------------------------------------------------- finished-cases mapper
-    def from_dicts(self, case_dicts: List[Dict[str, Any]], role: Optional[str] = None) -> List[TestCase]:
+    def from_dicts(
+        self, case_dicts: List[Dict[str, Any]], role: Optional[str] = None
+    ) -> List[TestCase]:
         """Map already-structured case dicts (from an uploaded doc) into TestCases,
         applying the same validation gate."""
 
@@ -143,7 +147,11 @@ class TestGeneratorAgent:
         for env in environments:
             other_role = getattr(env, "role", "")
             other_url = getattr(env, "base_url", "")
-            if not other_url or other_role == current_role or other_url == current_base_url:
+            if (
+                not other_url
+                or other_role == current_role
+                or other_url == current_base_url
+            ):
                 continue
             i += 1
             cases.append(
@@ -161,7 +169,9 @@ class TestGeneratorAgent:
                     ],
                     test_type="Access Control",
                     test_data={},
-                    steps=[TestStep(action="expect_no_access", target=other_url, value="")],
+                    steps=[
+                        TestStep(action="expect_no_access", target=other_url, value="")
+                    ],
                     expected_result=f"Access to {other_url} is denied for role '{current_role}'.",
                 )
             )

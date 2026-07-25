@@ -47,7 +47,9 @@ def _single_local_email() -> Optional[str]:
     return None
 
 
-def _local_keys(uid: Optional[str], email: Optional[str], include_legacy_owner: bool = False) -> List[str]:
+def _local_keys(
+    uid: Optional[str], email: Optional[str], include_legacy_owner: bool = False
+) -> List[str]:
     keys: List[str] = []
     for value in (uid, email):
         if value and value not in keys:
@@ -87,7 +89,9 @@ def _load_runs() -> List[Dict[str, Any]]:
     return data if isinstance(data, list) else []
 
 
-def migrate_user_data(user_token: Optional[str], uid: Optional[str], email: Optional[str]) -> Dict[str, int]:
+def migrate_user_data(
+    user_token: Optional[str], uid: Optional[str], email: Optional[str]
+) -> Dict[str, int]:
     """Import legacy local JSON data into Supabase for one signed-in user.
 
     The migration is idempotent: settings/suites use upserts, credentials are
@@ -112,11 +116,14 @@ def migrate_user_data(user_token: Optional[str], uid: Optional[str], email: Opti
         base_url = _maybe_decrypt(row.get("openai_base_url_enc") or "")
         if not openai_key and not base_url:
             continue
-        if sb.upsert_user_settings(user_token, {
-            "user_id": uid,
-            "openai_key_enc": crypto.encrypt(openai_key) if openai_key else "",
-            "openai_base_url_enc": crypto.encrypt(base_url) if base_url else "",
-        }):
+        if sb.upsert_user_settings(
+            user_token,
+            {
+                "user_id": uid,
+                "openai_key_enc": crypto.encrypt(openai_key) if openai_key else "",
+                "openai_base_url_enc": crypto.encrypt(base_url) if base_url else "",
+            },
+        ):
             counts["settings"] = 1
             break
 
@@ -134,7 +141,9 @@ def migrate_user_data(user_token: Optional[str], uid: Optional[str], email: Opti
             if not name:
                 continue
             cfg = suite.get("config") or {}
-            if sb.upsert_suite(user_token, {"id": sid, "user_id": uid, "name": name, "config": cfg}):
+            if sb.upsert_suite(
+                user_token, {"id": sid, "user_id": uid, "name": name, "config": cfg}
+            ):
                 counts["suites"] += 1
         break
 
@@ -148,13 +157,15 @@ def migrate_user_data(user_token: Optional[str], uid: Optional[str], email: Opti
             remote_creds = []
         existing: Set[Tuple[str, str, str, str, str]] = set()
         for row in remote_creds or []:
-            existing.add((
-                (row.get("name") or "").strip(),
-                (row.get("role") or "").strip(),
-                (row.get("base_url") or "").strip(),
-                (row.get("username") or "").strip(),
-                (row.get("password") or "").strip(),
-            ))
+            existing.add(
+                (
+                    (row.get("name") or "").strip(),
+                    (row.get("role") or "").strip(),
+                    (row.get("base_url") or "").strip(),
+                    (row.get("username") or "").strip(),
+                    (row.get("password") or "").strip(),
+                )
+            )
         to_insert: List[Dict[str, Any]] = []
         for row in local_creds:
             plain_pw = _maybe_decrypt(row.get("password_enc") or "")
@@ -168,13 +179,15 @@ def migrate_user_data(user_token: Optional[str], uid: Optional[str], email: Opti
             if sig in existing:
                 continue
             existing.add(sig)
-            to_insert.append({
-                "name": row.get("name") or "default",
-                "role": row.get("role") or "user",
-                "base_url": row.get("base_url") or "",
-                "username": row.get("username") or "",
-                "password_enc": crypto.encrypt(plain_pw) if plain_pw else "",
-            })
+            to_insert.append(
+                {
+                    "name": row.get("name") or "default",
+                    "role": row.get("role") or "user",
+                    "base_url": row.get("base_url") or "",
+                    "username": row.get("username") or "",
+                    "password_enc": crypto.encrypt(plain_pw) if plain_pw else "",
+                }
+            )
         if to_insert and sb.insert_credentials(user_token, to_insert):
             counts["credentials"] = len(to_insert)
 
@@ -194,7 +207,9 @@ def migrate_user_data(user_token: Optional[str], uid: Optional[str], email: Opti
     local_runs = _load_runs()
     if local_runs:
         try:
-            remote_job_ids = {r.get("job_id") for r in sb.list_runs(user_token) if r.get("job_id")}
+            remote_job_ids = {
+                r.get("job_id") for r in sb.list_runs(user_token) if r.get("job_id")
+            }
         except Exception:
             remote_job_ids = set()
         for row in local_runs:
@@ -204,11 +219,25 @@ def migrate_user_data(user_token: Optional[str], uid: Optional[str], email: Opti
             job_id = row.get("job_id")
             if not job_id or job_id in remote_job_ids:
                 continue
-            payload = {k: row[k] for k in (
-                "job_id", "run_name", "mode", "simulate", "headless", "environments",
-                "formats", "has_screenshots", "passed", "total", "llm_mode",
-                "token_total", "token_usage",
-            ) if k in row}
+            payload = {
+                k: row[k]
+                for k in (
+                    "job_id",
+                    "run_name",
+                    "mode",
+                    "simulate",
+                    "headless",
+                    "environments",
+                    "formats",
+                    "has_screenshots",
+                    "passed",
+                    "total",
+                    "llm_mode",
+                    "token_total",
+                    "token_usage",
+                )
+                if k in row
+            }
             if payload and sb.insert_run(user_token, payload):
                 remote_job_ids.add(job_id)
                 counts["runs"] += 1

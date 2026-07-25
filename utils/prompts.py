@@ -26,10 +26,10 @@ DOC_USER = (
     "Analyze the document below and extract test scenarios, organized by module (a distinct "
     "feature/functionality). For each scenario, set a category describing the angle it tests.\n"
     "Return ONLY JSON in this exact shape:\n"
-    "{{\"scenarios\":[{{\"id\":\"SC-001\",\"module\":\"Login\",\"feature\":\"Sign in\","
-    "\"description\":\"a clear, specific, testable scenario grounded in the document\","
-    "\"category\":\"Functional|Negative|Edge|Boundary|Validation|Security|Permissions\","
-    "\"priority\":\"High|Medium|Low\"}}]}}\n\n"
+    '{{"scenarios":[{{"id":"SC-001","module":"Login","feature":"Sign in",'
+    '"description":"a clear, specific, testable scenario grounded in the document",'
+    '"category":"Functional|Negative|Edge|Boundary|Validation|Security|Permissions",'
+    '"priority":"High|Medium|Low"}}]}}\n\n'
     "Aim for THOROUGH coverage: several scenarios per module, always including the happy path "
     "plus the most important negative and edge cases the document implies. Do not pad with "
     "scenarios unrelated to the document.\n\n"
@@ -66,13 +66,13 @@ GEN_USER = (
     "Generate detailed, module-organized test cases. Expand each scenario into one or more cases "
     "covering the positive path and, where applicable, negative/edge/boundary conditions. Keep the "
     "module field aligned with each scenario's module. Return ONLY JSON in this exact shape:\n"
-    "{{\"test_cases\":[{{\"id\":\"TC-001\",\"module\":\"Login\",\"priority\":\"High\","
-    "\"test_type\":\"Functional|Negative|Edge|Boundary|Validation|Security|Access Control\","
-    "\"scenario\":\"...\",\"description\":\"...\","
-    "\"preconditions\":\"...\","
-    "\"acceptance_criteria\":[\"...\",\"...\"],\"test_data\":{{}},"
-    "\"steps\":[{{\"action\":\"navigate\",\"target\":\"{base_url}\",\"value\":\"\"}}],"
-    "\"expected_result\":\"...\"}}]}}\n"
+    '{{"test_cases":[{{"id":"TC-001","module":"Login","priority":"High",'
+    '"test_type":"Functional|Negative|Edge|Boundary|Validation|Security|Access Control",'
+    '"scenario":"...","description":"...",'
+    '"preconditions":"...",'
+    '"acceptance_criteria":["...","..."],"test_data":{{}},'
+    '"steps":[{{"action":"navigate","target":"{base_url}","value":""}}],'
+    '"expected_result":"..."}}]}}\n'
 )
 
 # ------------------------------------------------------ Unit tests (GitHub repo)
@@ -121,9 +121,9 @@ SPEC_MODULE_USER = (
     "so downstream test cases can be grounded in real detail. Also propose a SHORT uppercase id prefix "
     "for the module (e.g. Login -> AUTH, Customer -> CRM, Billing -> BILL).\n"
     "Return ONLY JSON in this exact shape:\n"
-    "{{\"modules\":[{{\"name\":\"Login\",\"prefix\":\"AUTH\","
-    "\"summary\":\"what this module does\","
-    "\"key_points\":[\"validation rule / field / endpoint / role / limit stated in the spec\"]}}]}}\n\n"
+    '{{"modules":[{{"name":"Login","prefix":"AUTH",'
+    '"summary":"what this module does",'
+    '"key_points":["validation rule / field / endpoint / role / limit stated in the spec"]}}]}}\n\n'
     "Be exhaustive (list every real module) but do NOT invent modules absent from the document.\n\n"
     "SPECIFICATION:\n{spec_text}\n"
 )
@@ -164,14 +164,14 @@ SPEC_DESIGN_USER = (
     "module it tests and reuse the module's `prefix` for its `id` (e.g. AUTH_001, AUTH_002).\n"
     "MODULES TO DESIGN CASES FOR (JSON):\n{modules_json}\n\n"
     "Return ONLY JSON in this exact shape:\n"
-    "{{\"test_cases\":[{{\"id\":\"AUTH_001\",\"module\":\"Login\","
-    "\"title\":\"a concise, specific test scenario\","
-    "\"category\":\"<one of the requested types>\",\"priority\":\"High|Medium|Low\","
-    "\"description\":\"what this verifies and why it matters (optional)\","
-    "\"preconditions\":\"the exact state/data required before the steps\","
-    "\"test_data\":\"concrete example values, as a short string\","
-    "\"steps\":[\"1. first action\",\"2. next action\",\"3. ...\"],"
-    "\"expected_result\":\"the observable outcome that means the test passed\"}}]}}\n\n"
+    '{{"test_cases":[{{"id":"AUTH_001","module":"Login",'
+    '"title":"a concise, specific test scenario",'
+    '"category":"<one of the requested types>","priority":"High|Medium|Low",'
+    '"description":"what this verifies and why it matters (optional)",'
+    '"preconditions":"the exact state/data required before the steps",'
+    '"test_data":"concrete example values, as a short string",'
+    '"steps":["1. first action","2. next action","3. ..."],'
+    '"expected_result":"the observable outcome that means the test passed"}}]}}\n\n'
     "SPECIFICATION (for grounding — use its real details):\n{spec_text}\n"
 )
 
@@ -206,8 +206,8 @@ BUG_USER = (
     "First failing step: {failing_step}\n"
     "Had execution error: {had_error}\n\n"
     "Return ONLY JSON in this exact shape:\n"
-    "{{\"status\":\"PASS|FAIL|BLOCKED\","
-    "\"severity\":\"Critical|High|Medium|Low|None\","
-    "\"reasoning\":\"...\",\"remarks\":\"...\","
-    "\"root_cause\":\"...\",\"suggested_fix\":\"...\"}}\n"
+    '{{"status":"PASS|FAIL|BLOCKED",'
+    '"severity":"Critical|High|Medium|Low|None",'
+    '"reasoning":"...","remarks":"...",'
+    '"root_cause":"...","suggested_fix":"..."}}\n'
 )

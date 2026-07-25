@@ -25,7 +25,7 @@ _TEXT_TESTCASE_HINTS = ("test id", "testcase", "test case", "steps", "expected")
 @dataclass
 class ParsedDocument:
     doc_type: DocumentType
-    text: str = ""                                  # plan text (TEST_PLAN)
+    text: str = ""  # plan text (TEST_PLAN)
     test_cases: List[Dict[str, Any]] = field(default_factory=list)  # TEST_CASES
     source: str = ""
 
@@ -54,7 +54,11 @@ def detect_type_from_text(text: str) -> DocumentType:
     low = text.lower()
     hits = sum(1 for h in _TEXT_TESTCASE_HINTS if h in low)
     # Prose plans rarely contain 'test id' + 'expected' together.
-    return DocumentType.TEST_CASES if hits >= 2 and "expected" in low else DocumentType.TEST_PLAN
+    return (
+        DocumentType.TEST_CASES
+        if hits >= 2 and "expected" in low
+        else DocumentType.TEST_PLAN
+    )
 
 
 # ------------------------------------------------------------------- readers
@@ -71,7 +75,12 @@ def _read_json(path: str) -> ParsedDocument:
     cases: List[Dict[str, Any]] = []
     if isinstance(data, dict) and isinstance(data.get("test_cases"), list):
         cases = data["test_cases"]
-    elif isinstance(data, list) and data and isinstance(data[0], dict) and "steps" in data[0]:
+    elif (
+        isinstance(data, list)
+        and data
+        and isinstance(data[0], dict)
+        and "steps" in data[0]
+    ):
         cases = data
 
     if cases and _has_structured_steps(cases):
@@ -79,7 +88,9 @@ def _read_json(path: str) -> ParsedDocument:
             doc_type=DocumentType.TEST_CASES, test_cases=_normalize_cases(cases)
         )
     # Otherwise flatten to plan text
-    return ParsedDocument(doc_type=DocumentType.TEST_PLAN, text=json.dumps(data, indent=2))
+    return ParsedDocument(
+        doc_type=DocumentType.TEST_PLAN, text=json.dumps(data, indent=2)
+    )
 
 
 def _read_table(path: str) -> ParsedDocument:
@@ -102,7 +113,11 @@ def _read_table(path: str) -> ParsedDocument:
     # Otherwise, turn the table into plan-like text for the generator.
     lines: List[str] = []
     for _, row in df.iterrows():
-        parts = [f"{c}: {row[c]}" for c in df.columns if str(row[c]).strip() and str(row[c]) != "nan"]
+        parts = [
+            f"{c}: {row[c]}"
+            for c in df.columns
+            if str(row[c]).strip() and str(row[c]) != "nan"
+        ]
         if parts:
             lines.append(" | ".join(parts))
     return ParsedDocument(doc_type=DocumentType.TEST_PLAN, text="\n".join(lines))
@@ -112,7 +127,9 @@ def _read_pdf(path: str) -> ParsedDocument:
     try:
         import pdfplumber  # optional dependency
     except ImportError as exc:  # pragma: no cover
-        raise RuntimeError("pdfplumber is required to read PDF files (pip install pdfplumber)") from exc
+        raise RuntimeError(
+            "pdfplumber is required to read PDF files (pip install pdfplumber)"
+        ) from exc
 
     chunks: List[str] = []
     with pdfplumber.open(path) as pdf:
@@ -125,7 +142,9 @@ def _read_docx(path: str) -> ParsedDocument:
     try:
         import docx  # python-docx, optional dependency
     except ImportError as exc:  # pragma: no cover
-        raise RuntimeError("python-docx is required to read .docx files (pip install python-docx)") from exc
+        raise RuntimeError(
+            "python-docx is required to read .docx files (pip install python-docx)"
+        ) from exc
 
     document = docx.Document(path)
     lines = [p.text for p in document.paragraphs if p.text.strip()]
@@ -150,9 +169,13 @@ def _cases_from_action_rows(df, cols) -> List[Dict[str, Any]]:
     """Group flat action rows (optionally keyed by a test id column) into cases."""
 
     id_col = cols.get("test id") or cols.get("id") or cols.get("test case id")
-    action_col, target_col = cols.get("action"), cols.get("target") or cols.get("selector")
+    action_col, target_col = cols.get("action"), cols.get("target") or cols.get(
+        "selector"
+    )
     value_col = cols.get("value")
-    module_col, expected_col = cols.get("module"), cols.get("expected result") or cols.get("expected")
+    module_col, expected_col = cols.get("module"), cols.get(
+        "expected result"
+    ) or cols.get("expected")
     priority_col = cols.get("priority")
 
     grouped: Dict[str, Dict[str, Any]] = {}
@@ -163,10 +186,14 @@ def _cases_from_action_rows(df, cols) -> List[Dict[str, Any]]:
             grouped[tid] = {
                 "id": tid,
                 "module": str(row[module_col]).strip() if module_col else "General",
-                "priority": str(row[priority_col]).strip() if priority_col else "Medium",
+                "priority": (
+                    str(row[priority_col]).strip() if priority_col else "Medium"
+                ),
                 "scenario": "",
                 "steps": [],
-                "expected_result": str(row[expected_col]).strip() if expected_col else "",
+                "expected_result": (
+                    str(row[expected_col]).strip() if expected_col else ""
+                ),
             }
             order.append(tid)
         action = str(row[action_col]).strip().lower()
@@ -209,7 +236,9 @@ def _normalize_cases(cases: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "test_type": str(case.get("test_type", "Functional")),
                 "test_data": case.get("test_data", {}) or {},
                 "steps": steps,
-                "expected_result": str(case.get("expected_result", case.get("expected", ""))),
+                "expected_result": str(
+                    case.get("expected_result", case.get("expected", ""))
+                ),
             }
         )
     return out

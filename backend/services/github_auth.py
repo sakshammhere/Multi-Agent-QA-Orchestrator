@@ -185,13 +185,19 @@ def github_user(token: str) -> Optional[Dict[str, Any]]:
         return None
     try:
         u = _api_get("/user", token)
-        return {"login": u.get("login"), "name": u.get("name"), "avatar": u.get("avatar_url")}
+        return {
+            "login": u.get("login"),
+            "name": u.get("name"),
+            "avatar": u.get("avatar_url"),
+        }
     except Exception as exc:  # noqa: BLE001
         print(f"[github] token validation failed: {exc}")
         return None
 
 
-def set_token(uid: str, token: str, user_token: Optional[str] = None) -> Optional[Dict[str, Any]]:
+def set_token(
+    uid: str, token: str, user_token: Optional[str] = None
+) -> Optional[Dict[str, Any]]:
     """Validate + store a Personal Access Token. Returns the GitHub account.
 
     Stores to Supabase first (if available) then the local file.
@@ -210,12 +216,16 @@ def set_token(uid: str, token: str, user_token: Optional[str] = None) -> Optiona
     return acct
 
 
-def account(uid: Optional[str], user_token: Optional[str] = None) -> Optional[Dict[str, Any]]:
+def account(
+    uid: Optional[str], user_token: Optional[str] = None
+) -> Optional[Dict[str, Any]]:
     tok = get_token(uid, user_token)
     return github_user(tok) if tok else None
 
 
-def list_repos(uid: Optional[str], limit: int = 100, user_token: Optional[str] = None) -> List[Dict[str, Any]]:
+def list_repos(
+    uid: Optional[str], limit: int = 100, user_token: Optional[str] = None
+) -> List[Dict[str, Any]]:
     """List the connected user's repositories (most recently pushed first)."""
     tok = get_token(uid, user_token)
     if not tok:
@@ -232,13 +242,15 @@ def list_repos(uid: Optional[str], limit: int = 100, user_token: Optional[str] =
     for r in data or []:
         if not isinstance(r, dict):
             continue
-        repos.append({
-            "full_name": r.get("full_name"),
-            "html_url": r.get("html_url"),
-            "private": bool(r.get("private")),
-            "description": r.get("description") or "",
-            "language": r.get("language") or "",
-        })
+        repos.append(
+            {
+                "full_name": r.get("full_name"),
+                "html_url": r.get("html_url"),
+                "private": bool(r.get("private")),
+                "description": r.get("description") or "",
+                "language": r.get("language") or "",
+            }
+        )
     return repos
 
 
@@ -254,8 +266,11 @@ def start_authorization(uid: str) -> str:
     state = secrets.token_urlsafe(24)
     _states[state] = (uid, now)
     params = {
-        "client_id": CLIENT_ID, "redirect_uri": CALLBACK_URL, "scope": SCOPE,
-        "state": state, "allow_signup": "false",
+        "client_id": CLIENT_ID,
+        "redirect_uri": CALLBACK_URL,
+        "scope": SCOPE,
+        "state": state,
+        "allow_signup": "false",
     }
     return f"{_AUTHORIZE}?{urllib.parse.urlencode(params)}"
 
@@ -267,10 +282,15 @@ def complete_authorization(code: str, state: str) -> Optional[str]:
     uid, ts = entry
     if time.time() - ts > _STATE_TTL:
         return None
-    body = urllib.parse.urlencode({
-        "client_id": CLIENT_ID, "client_secret": CLIENT_SECRET,
-        "code": code, "redirect_uri": CALLBACK_URL, "state": state,
-    }).encode("utf-8")
+    body = urllib.parse.urlencode(
+        {
+            "client_id": CLIENT_ID,
+            "client_secret": CLIENT_SECRET,
+            "code": code,
+            "redirect_uri": CALLBACK_URL,
+            "state": state,
+        }
+    ).encode("utf-8")
     req = urllib.request.Request(_TOKEN, data=body, method="POST")
     req.add_header("Accept", "application/json")
     req.add_header("User-Agent", "qa-orchestrator")
@@ -282,7 +302,9 @@ def complete_authorization(code: str, state: str) -> Optional[str]:
         return None
     token = data.get("access_token")
     if not token:
-        print(f"[github] token exchange returned no token: {data.get('error_description') or data}")
+        print(
+            f"[github] token exchange returned no token: {data.get('error_description') or data}"
+        )
         return None
     _load()
     _tokens[uid] = token

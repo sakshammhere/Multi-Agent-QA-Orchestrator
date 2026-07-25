@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core.pipeline import PipelineConfig, QAPipeline  # noqa: E402
 from utils.schemas import Environment  # noqa: E402
 
+
 def test_llm_never_uses_a_server_environment_key(monkeypatch):
     from core.llm import LLM
 
@@ -29,14 +30,19 @@ def test_validation_gate_drops_bad_actions():
 
     gen = TestGeneratorAgent(LLM())
     cases = gen.from_dicts(
-        [{
-            "id": "TC-X", "module": "M", "priority": "High", "scenario": "s",
-            "steps": [
-                {"action": "navigate", "target": "/", "value": ""},
-                {"action": "hack", "target": "x", "value": ""},  # bogus -> dropped
-            ],
-            "expected_result": "ok",
-        }]
+        [
+            {
+                "id": "TC-X",
+                "module": "M",
+                "priority": "High",
+                "scenario": "s",
+                "steps": [
+                    {"action": "navigate", "target": "/", "value": ""},
+                    {"action": "hack", "target": "x", "value": ""},  # bogus -> dropped
+                ],
+                "expected_result": "ok",
+            }
+        ]
     )
     actions = [s.action for c in cases for s in c.steps]
     assert "hack" not in actions
@@ -53,7 +59,10 @@ def test_run_comparison_summary_uses_rate_delta_and_status_counts():
         "token_total": 1200,
         "created_at": 1_700_000_000,
         "finished_at": 1_700_000_600,
-        "verdicts_min": [{"id": "TC-1", "status": "PASS"}, {"id": "TC-2", "status": "FAIL"}],
+        "verdicts_min": [
+            {"id": "TC-1", "status": "PASS"},
+            {"id": "TC-2", "status": "FAIL"},
+        ],
     }
     right = {
         "job_id": "B",
@@ -62,7 +71,10 @@ def test_run_comparison_summary_uses_rate_delta_and_status_counts():
         "token_total": 1800,
         "created_at": 1_700_000_900,
         "finished_at": 1_700_001_500,
-        "verdicts_min": [{"id": "TC-1", "status": "PASS"}, {"id": "TC-2", "status": "BLOCKED"}],
+        "verdicts_min": [
+            {"id": "TC-1", "status": "PASS"},
+            {"id": "TC-2", "status": "BLOCKED"},
+        ],
     }
 
     result = summarize_run_comparison(left, right)

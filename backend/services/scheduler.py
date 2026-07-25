@@ -19,7 +19,9 @@ import time
 from typing import Any, Dict, List, Optional
 
 OUT_DIR = os.environ.get("QA_OUTPUT_DIR", "outputs")
-SCHEDULES_PATH = os.environ.get("QA_SCHEDULES_PATH", os.path.join(OUT_DIR, "schedules.json"))
+SCHEDULES_PATH = os.environ.get(
+    "QA_SCHEDULES_PATH", os.path.join(OUT_DIR, "schedules.json")
+)
 
 _lock = threading.Lock()
 _thread: Optional[threading.Thread] = None
@@ -47,8 +49,13 @@ def _save(data: Dict[str, Any]) -> None:
         json.dump(data, fh, indent=2)
 
 
-def create(owner_id: Optional[str], owner_token: Optional[str], name: str,
-           interval_minutes: int, request: Dict[str, Any]) -> str:
+def create(
+    owner_id: Optional[str],
+    owner_token: Optional[str],
+    name: str,
+    interval_minutes: int,
+    request: Dict[str, Any],
+) -> str:
     sid = secrets.token_urlsafe(10)
     now = time.time()
     with _lock:
@@ -74,9 +81,20 @@ def list_for(owner_id: Optional[str]) -> List[Dict[str, Any]]:
     out = []
     for rec in data.values():
         if rec.get("owner_id") == owner_id:
-            out.append({k: rec[k] for k in
-                        ("id", "name", "interval_minutes", "created_at", "last_run", "next_run")
-                        if k in rec})
+            out.append(
+                {
+                    k: rec[k]
+                    for k in (
+                        "id",
+                        "name",
+                        "interval_minutes",
+                        "created_at",
+                        "last_run",
+                        "next_run",
+                    )
+                    if k in rec
+                }
+            )
     return sorted(out, key=lambda r: r.get("created_at", 0), reverse=True)
 
 
@@ -102,8 +120,10 @@ def _fire(rec: Dict[str, Any]) -> None:
     envs_in = req.get("environments", []) or []
     environments = [
         Environment(
-            name=e.get("name", "default"), role=e.get("role", "user"),
-            base_url=e.get("base_url", ""), username=e.get("username", ""),
+            name=e.get("name", "default"),
+            role=e.get("role", "user"),
+            base_url=e.get("base_url", ""),
+            username=e.get("username", ""),
             password=e.get("password", ""),
         )
         for e in envs_in
@@ -111,7 +131,9 @@ def _fire(rec: Dict[str, Any]) -> None:
     allowed_checks = {"smoke", "a11y", "visual"}
     owner_token = rec.get("owner_token")
     owner_id = rec.get("owner_id")
-    openai_key, openai_base_url, _ = user_settings.resolve_run_key(owner_token, owner_id)
+    openai_key, openai_base_url, _ = user_settings.resolve_run_key(
+        owner_token, owner_id
+    )
     if not openai_key:
         raise RuntimeError("The scheduled run's owner has not saved an OpenAI API key.")
     manager.start(
@@ -140,8 +162,11 @@ def _loop() -> None:
             now = time.time()
             with _lock:
                 data = _load()
-                due = [rec for rec in data.values()
-                       if rec.get("next_run") and rec["next_run"] <= now]
+                due = [
+                    rec
+                    for rec in data.values()
+                    if rec.get("next_run") and rec["next_run"] <= now
+                ]
                 for rec in due:
                     rec["last_run"] = now
                     rec["next_run"] = now + rec.get("interval_minutes", 1440) * 60
@@ -150,7 +175,9 @@ def _loop() -> None:
             for rec in due:  # fire outside the lock
                 try:
                     _fire(rec)
-                    print(f"[scheduler] fired schedule '{rec.get('name')}' ({rec.get('id')})")
+                    print(
+                        f"[scheduler] fired schedule '{rec.get('name')}' ({rec.get('id')})"
+                    )
                 except Exception as exc:  # noqa: BLE001
                     print(f"[scheduler] failed to fire {rec.get('id')}: {exc}")
         except Exception as exc:  # noqa: BLE001

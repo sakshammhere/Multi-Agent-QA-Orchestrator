@@ -18,8 +18,14 @@ import os
 from typing import Any, List, Optional, Tuple
 from urllib.parse import urlparse
 
-from utils.schemas import (Environment, ExecutionResult, StepResult, TestCase,
-                           TestStep, Verdict)
+from utils.schemas import (
+    Environment,
+    ExecutionResult,
+    StepResult,
+    TestCase,
+    TestStep,
+    Verdict,
+)
 
 OUT_DIR = os.environ.get("QA_OUTPUT_DIR", "outputs")
 BASELINE_DIR = os.path.join(OUT_DIR, "baselines")
@@ -95,18 +101,28 @@ class VisualAgent:
                 try:
                     page.goto(url, wait_until="networkidle")
                     current = page.screenshot(full_page=True)
-                    steps.append(StepResult("navigate", url, True, "captured screenshot"))
+                    steps.append(
+                        StepResult("navigate", url, True, "captured screenshot")
+                    )
                     baseline = self._baseline_path(url)
                     if not os.path.exists(baseline):
                         os.makedirs(os.path.dirname(baseline), exist_ok=True)
                         with open(baseline, "wb") as fh:
                             fh.write(current)
                         remark = "Baseline captured (first run for this page)."
-                        steps.append(StepResult("baseline", url, True, "stored new baseline"))
+                        steps.append(
+                            StepResult("baseline", url, True, "stored new baseline")
+                        )
                     else:
                         ratio, note = self._diff_ratio(baseline, current)
-                        steps.append(StepResult("compare", url, ratio <= self.threshold,
-                                                f"{ratio * 100:.2f}% pixels changed ({note})"))
+                        steps.append(
+                            StepResult(
+                                "compare",
+                                url,
+                                ratio <= self.threshold,
+                                f"{ratio * 100:.2f}% pixels changed ({note})",
+                            )
+                        )
                         if ratio > self.threshold:
                             status = "FAIL"
                             severity = "Medium"
@@ -117,26 +133,52 @@ class VisualAgent:
                             remark = f"Matches baseline ({ratio * 100:.2f}% diff)."
                 except Exception as exc:  # noqa: BLE001
                     error = f"{type(exc).__name__}: {exc}"
-                    status, severity, remark = "BLOCKED", "None", "Could not capture/compare."
+                    status, severity, remark = (
+                        "BLOCKED",
+                        "None",
+                        "Could not capture/compare.",
+                    )
                     steps.append(StepResult("navigate", url, False, error))
 
-                cases.append(TestCase(
-                    id=tid, module="Visual", priority="Low",
-                    scenario=f"Visual regression: {url}", role=role,
-                    description=f"Compare {url} against its stored visual baseline.",
-                    preconditions="", acceptance_criteria=[f"Pixel diff <= {self.threshold * 100:.2f}%"],
-                    test_type="Visual", test_data={},
-                    steps=[TestStep("navigate", url, "")],
-                    expected_result="Page matches its visual baseline.",
-                ))
-                results.append(ExecutionResult(
-                    test_id=tid, role=role, actual_result=remark or "compared",
-                    step_results=steps, screenshot=shot_name, screenshot_b64=shot_b64, error=error,
-                ))
-                verdicts.append(Verdict(
-                    test_id=tid, status=status, role=role,
-                    reasoning=remark, severity=severity, remarks=remark,
-                ))
+                cases.append(
+                    TestCase(
+                        id=tid,
+                        module="Visual",
+                        priority="Low",
+                        scenario=f"Visual regression: {url}",
+                        role=role,
+                        description=f"Compare {url} against its stored visual baseline.",
+                        preconditions="",
+                        acceptance_criteria=[
+                            f"Pixel diff <= {self.threshold * 100:.2f}%"
+                        ],
+                        test_type="Visual",
+                        test_data={},
+                        steps=[TestStep("navigate", url, "")],
+                        expected_result="Page matches its visual baseline.",
+                    )
+                )
+                results.append(
+                    ExecutionResult(
+                        test_id=tid,
+                        role=role,
+                        actual_result=remark or "compared",
+                        step_results=steps,
+                        screenshot=shot_name,
+                        screenshot_b64=shot_b64,
+                        error=error,
+                    )
+                )
+                verdicts.append(
+                    Verdict(
+                        test_id=tid,
+                        status=status,
+                        role=role,
+                        reasoning=remark,
+                        severity=severity,
+                        remarks=remark,
+                    )
+                )
             ctx.close()
             browser.close()
         return cases, results, verdicts
@@ -151,7 +193,9 @@ class VisualAgent:
         except Exception:  # noqa: BLE001 - Pillow not installed
             with open(baseline_path, "rb") as fh:
                 same = fh.read() == current_png
-            return (0.0 if same else 1.0), "byte-compare (install Pillow for pixel diff)"
+            return (
+                0.0 if same else 1.0
+            ), "byte-compare (install Pillow for pixel diff)"
 
         base = Image.open(baseline_path).convert("RGB")
         cur = Image.open(BytesIO(current_png)).convert("RGB")

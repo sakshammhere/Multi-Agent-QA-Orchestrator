@@ -26,17 +26,36 @@ import os
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from utils.schemas import (Environment, ExecutionResult, PipelineCancelled,
-                           StepResult, TestCase)
+from utils.schemas import (
+    Environment,
+    ExecutionResult,
+    PipelineCancelled,
+    StepResult,
+    TestCase,
+)
 from utils.urls import absolute_url
 
 _PLACEHOLDER = re.compile(r"\{([a-zA-Z0-9_]+)\}")
 
 # Used only in simulate mode. Deliberately omits "Welcome" so login tests that
 # expect it will FAIL - a realistic bug the pipeline should catch.
-FAKE_PAGE_TEXT = "example domain home dashboard products results account help cart search"
+FAKE_PAGE_TEXT = (
+    "example domain home dashboard products results account help cart search"
+)
 
-_STOPWORDS = {"input", "button", "type", "name", "id", "submit", "btn", "field", "form", "the", "a"}
+_STOPWORDS = {
+    "input",
+    "button",
+    "type",
+    "name",
+    "id",
+    "submit",
+    "btn",
+    "field",
+    "form",
+    "the",
+    "a",
+}
 
 
 def _env_bool(name: str, default: bool) -> bool:
@@ -120,8 +139,10 @@ class ExecutionAgent:
             if not has_login:
                 effective = min(_env_int("QA_AUTO_PARALLEL", 4), len(cases))
                 if effective > 1:
-                    print(f"[executor] auto-parallel: {effective} browsers "
-                          f"({len(cases)} cases, no login to persist)")
+                    print(
+                        f"[executor] auto-parallel: {effective} browsers "
+                        f"({len(cases)} cases, no login to persist)"
+                    )
         if effective > 1 and len(cases) > 1:
             try:
                 return self._run_parallel(cases, environment, workers=effective)
@@ -134,7 +155,9 @@ class ExecutionAgent:
         except PipelineCancelled:
             raise
         except Exception as exc:  # noqa: BLE001 - real browser unavailable
-            print(f"[executor] Playwright unavailable ({exc}); falling back to simulate mode")
+            print(
+                f"[executor] Playwright unavailable ({exc}); falling back to simulate mode"
+            )
             out: List[ExecutionResult] = []
             for c in cases:
                 if self._cancelled():
@@ -159,8 +182,12 @@ class ExecutionAgent:
         # trace/video/reuse there to keep contexts independent.
         def run_bucket(bucket: List[TestCase]) -> List[ExecutionResult]:
             sub = ExecutionAgent(
-                simulate=False, headless=self.headless, timeout_ms=self.timeout_ms,
-                trace=False, video=False, parallel=1,
+                simulate=False,
+                headless=self.headless,
+                timeout_ms=self.timeout_ms,
+                trace=False,
+                video=False,
+                parallel=1,
                 should_cancel=self.should_cancel,
             )
             sub.reuse_session = False
@@ -179,22 +206,29 @@ class ExecutionAgent:
     def _subst(text: str, mapping: Dict[str, Any]) -> str:
         if not text:
             return text
-        return _PLACEHOLDER.sub(lambda m: str(mapping.get(m.group(1), m.group(0))), text)
+        return _PLACEHOLDER.sub(
+            lambda m: str(mapping.get(m.group(1), m.group(0))), text
+        )
 
     @staticmethod
     def _mapping(environment: Optional[Environment], case: TestCase) -> Dict[str, Any]:
         mapping: Dict[str, Any] = {}
         if environment:
             mapping.update(
-                {"username": environment.username, "password": environment.password,
-                 "base_url": environment.base_url}
+                {
+                    "username": environment.username,
+                    "password": environment.password,
+                    "base_url": environment.base_url,
+                }
             )
         mapping.update(case.test_data or {})
         return mapping
 
     # ------------------------------------------------------------- real browser
     def _launch(self, pw: Any) -> Any:
-        engine = {"firefox": pw.firefox, "webkit": pw.webkit}.get(self.browser_name, pw.chromium)
+        engine = {"firefox": pw.firefox, "webkit": pw.webkit}.get(
+            self.browser_name, pw.chromium
+        )
         return engine.launch(headless=self.headless)
 
     def _context_kwargs(self, pw: Any) -> Dict[str, Any]:
@@ -229,12 +263,15 @@ class ExecutionAgent:
             ctx_kwargs = self._context_kwargs(pw)
             if self.video:
                 import tempfile
+
                 video_dir = tempfile.mkdtemp(prefix="qa_video_")
                 ctx_kwargs["record_video_dir"] = video_dir
             shared_ctx = browser.new_context(**ctx_kwargs) if use_shared else None
             if shared_ctx is not None and self.trace:
                 try:
-                    shared_ctx.tracing.start(screenshots=True, snapshots=True, sources=True)
+                    shared_ctx.tracing.start(
+                        screenshots=True, snapshots=True, sources=True
+                    )
                 except Exception:  # noqa: BLE001
                     pass
 
@@ -265,7 +302,9 @@ class ExecutionAgent:
                             break
                 except Exception as exc:  # noqa: BLE001 - record + screenshot
                     error = f"{type(exc).__name__}: {self._short(str(exc))}"
-                    step_results.append(StepResult(action="error", target="", ok=False, detail=error))
+                    step_results.append(
+                        StepResult(action="error", target="", ok=False, detail=error)
+                    )
 
                 ok_all = error is None and all(s.ok for s in step_results)
                 shot_b64: Optional[str] = None
@@ -281,8 +320,12 @@ class ExecutionAgent:
                         screenshot=screenshot,
                         screenshot_b64=shot_b64,
                         error=error,
-                        console_logs=list(dict.fromkeys(logs.get("console") or []))[:25],
-                        network_logs=list(dict.fromkeys(logs.get("network") or []))[:25],
+                        console_logs=list(dict.fromkeys(logs.get("console") or []))[
+                            :25
+                        ],
+                        network_logs=list(dict.fromkeys(logs.get("network") or []))[
+                            :25
+                        ],
                     )
                 )
                 page.close()
@@ -294,6 +337,7 @@ class ExecutionAgent:
                 try:
                     os.makedirs(self.artifact_dir, exist_ok=True)
                     import tempfile
+
                     tpath = tempfile.mktemp(prefix="qa_trace_", suffix=".zip")
                     shared_ctx.tracing.stop(path=tpath)
                     self.artifacts.append(("trace", tpath))
@@ -305,8 +349,11 @@ class ExecutionAgent:
 
             if self.video and video_dir:
                 try:
-                    vids = [os.path.join(video_dir, f) for f in os.listdir(video_dir)
-                            if f.endswith(".webm")]
+                    vids = [
+                        os.path.join(video_dir, f)
+                        for f in os.listdir(video_dir)
+                        if f.endswith(".webm")
+                    ]
                     if vids:  # keep the largest (most representative) recording
                         self.artifacts.append(("video", max(vids, key=os.path.getsize)))
                 except Exception as exc:  # noqa: BLE001
@@ -320,13 +367,29 @@ class ExecutionAgent:
         if not self.capture_console:
             return
         try:
-            page.on("console", lambda m: (
-                logs["console"].append(self._short(m.text)) if m.type == "error" else None))
+            page.on(
+                "console",
+                lambda m: (
+                    logs["console"].append(self._short(m.text))
+                    if m.type == "error"
+                    else None
+                ),
+            )
             page.on("pageerror", lambda e: logs["console"].append(self._short(str(e))))
-            page.on("requestfailed", lambda r: logs["network"].append(
-                f"{r.method} {self._short(r.url, 80)} failed"))
-            page.on("response", lambda r: (
-                logs["network"].append(f"{r.status} {self._short(r.url, 80)}") if r.status >= 400 else None))
+            page.on(
+                "requestfailed",
+                lambda r: logs["network"].append(
+                    f"{r.method} {self._short(r.url, 80)} failed"
+                ),
+            )
+            page.on(
+                "response",
+                lambda r: (
+                    logs["network"].append(f"{r.status} {self._short(r.url, 80)}")
+                    if r.status >= 400
+                    else None
+                ),
+            )
         except Exception:  # noqa: BLE001 - listeners are best-effort
             pass
 
@@ -346,7 +409,9 @@ class ExecutionAgent:
         return text if len(text) <= n else text[:n] + "…"
 
     # -------------------------------------------------------------- step runner
-    def _do_real_step(self, page: Any, step: Any, base_url: str, mapping: Dict[str, Any]) -> StepResult:
+    def _do_real_step(
+        self, page: Any, step: Any, base_url: str, mapping: Dict[str, Any]
+    ) -> StepResult:
         action = step.action
         target = self._subst(step.target, mapping)
         value = self._subst(step.value, mapping)
@@ -369,7 +434,12 @@ class ExecutionAgent:
                 return StepResult(action, target, True, "no text expectation")
             body = self._body_text(page)
             ok = value.lower() in body
-            return StepResult(action, target, ok, f"'{value}' {'found' if ok else 'NOT found'} on page")
+            return StepResult(
+                action,
+                target,
+                ok,
+                f"'{value}' {'found' if ok else 'NOT found'} on page",
+            )
 
         if action == "expect_url":
             ok = (value or "").lower() in page.url.lower()
@@ -380,10 +450,20 @@ class ExecutionAgent:
             try:
                 self._retry(lambda: page.goto(url, wait_until="domcontentloaded"))
             except Exception:  # noqa: BLE001 - navigation blocked counts as denied
-                return StepResult(action, target, True, "navigation blocked -> access denied")
+                return StepResult(
+                    action, target, True, "navigation blocked -> access denied"
+                )
             denied = self._looks_denied(page, url)
-            return StepResult(action, target, denied,
-                              "access correctly denied" if denied else "access WAS granted (should be denied)")
+            return StepResult(
+                action,
+                target,
+                denied,
+                (
+                    "access correctly denied"
+                    if denied
+                    else "access WAS granted (should be denied)"
+                ),
+            )
 
         return StepResult(action, target, False, f"unknown action '{action}'")
 
@@ -399,14 +479,18 @@ class ExecutionAgent:
                     try:
                         # brief backoff; Playwright handles most waiting itself
                         import time
+
                         time.sleep(0.3 * (attempt + 1))
                     except Exception:  # noqa: BLE001
                         pass
         raise last
 
     # ----------------------------------------------------- self-healing locate
-    def _smart_action(self, page: Any, selector: str, kind: str, value: str = "") -> str:
+    def _smart_action(
+        self, page: Any, selector: str, kind: str, value: str = ""
+    ) -> str:
         """Perform fill/click, self-healing the selector if needed. Returns a note."""
+
         def attempt():
             loc, how = self._find(page, selector, kind)
             if kind == "fill":
@@ -414,14 +498,17 @@ class ExecutionAgent:
             else:
                 loc.click(timeout=self.timeout_ms)
             return how
+
         how = self._retry(attempt)
         return "" if how == selector else f" (via {how})"
 
     def _find(self, page: Any, selector: str, kind: str) -> Tuple[Any, str]:
         prim = page.locator(selector)
         try:
-            prim.first.wait_for(state="visible",
-                                timeout=self._heal_timeout if self.self_heal else self.timeout_ms)
+            prim.first.wait_for(
+                state="visible",
+                timeout=self._heal_timeout if self.self_heal else self.timeout_ms,
+            )
             return prim.first, selector
         except Exception:  # noqa: BLE001
             pass
@@ -434,10 +521,14 @@ class ExecutionAgent:
                     continue
         return prim.first, selector  # act anyway to surface an informative error
 
-    def _alternatives(self, page: Any, selector: str, kind: str) -> List[Tuple[str, Any]]:
+    def _alternatives(
+        self, page: Any, selector: str, kind: str
+    ) -> List[Tuple[str, Any]]:
         low = (selector or "").lower()
         key = re.sub(r"[#\.\[\]=\"'>:]", " ", selector or "")
-        words = [w for w in re.split(r"[\s_\-]+", key) if w and w.lower() not in _STOPWORDS]
+        words = [
+            w for w in re.split(r"[\s_\-]+", key) if w and w.lower() not in _STOPWORDS
+        ]
         kw = " ".join(words).strip()
         rx = re.compile(re.escape(kw), re.I) if kw else None
         alts: List[Tuple[str, Any]] = []
@@ -457,10 +548,18 @@ class ExecutionAgent:
                     add("label match", page.get_by_label(rx))
                     add("textbox role", page.get_by_role("textbox", name=rx))
             else:  # click
-                if any(k in low for k in ("submit", "login", "signin", "sign-in", "btn", "button")):
+                if any(
+                    k in low
+                    for k in ("submit", "login", "signin", "sign-in", "btn", "button")
+                ):
                     add("button[type=submit]", page.locator("button[type=submit]"))
-                    add("button role (auth)", page.get_by_role(
-                        "button", name=re.compile("log ?in|sign ?in|submit|continue", re.I)))
+                    add(
+                        "button role (auth)",
+                        page.get_by_role(
+                            "button",
+                            name=re.compile("log ?in|sign ?in|submit|continue", re.I),
+                        ),
+                    )
                 if rx:
                     add("button role match", page.get_by_role("button", name=rx))
                     add("link role match", page.get_by_role("link", name=rx))
@@ -488,7 +587,17 @@ class ExecutionAgent:
             body = (page.inner_text("body") or "").lower()
         except Exception:  # noqa: BLE001
             body = ""
-        return any(k in body for k in ("forbidden", "unauthorized", "access denied", "403", "please log in", "sign in"))
+        return any(
+            k in body
+            for k in (
+                "forbidden",
+                "unauthorized",
+                "access denied",
+                "403",
+                "please log in",
+                "sign in",
+            )
+        )
 
     def _capture(self, page: Any, test_id: str) -> Tuple[Optional[str], Optional[str]]:
         """Capture a screenshot in-memory. Returns (display_name, base64_png)."""
@@ -499,21 +608,37 @@ class ExecutionAgent:
             return None, None
 
     # ---------------------------------------------------------------- simulate
-    def _run_simulated(self, case: TestCase, environment: Optional[Environment]) -> ExecutionResult:
+    def _run_simulated(
+        self, case: TestCase, environment: Optional[Environment]
+    ) -> ExecutionResult:
         mapping = self._mapping(environment, case)
         step_results: List[StepResult] = []
         for step in case.steps:
             value = self._subst(step.value, mapping)
             if step.action in ("navigate", "type", "click", "expect_url"):
-                step_results.append(StepResult(step.action, step.target, True, "simulated ok"))
+                step_results.append(
+                    StepResult(step.action, step.target, True, "simulated ok")
+                )
             elif step.action == "expect_text":
                 ok = (not value) or value.lower() in FAKE_PAGE_TEXT
-                step_results.append(StepResult(step.action, step.target, ok,
-                                               f"'{value}' {'found' if ok else 'NOT found'} (simulated)"))
+                step_results.append(
+                    StepResult(
+                        step.action,
+                        step.target,
+                        ok,
+                        f"'{value}' {'found' if ok else 'NOT found'} (simulated)",
+                    )
+                )
             elif step.action == "expect_no_access":
-                step_results.append(StepResult(step.action, step.target, True, "access denied (simulated)"))
+                step_results.append(
+                    StepResult(
+                        step.action, step.target, True, "access denied (simulated)"
+                    )
+                )
             else:
-                step_results.append(StepResult(step.action, step.target, False, "unknown action"))
+                step_results.append(
+                    StepResult(step.action, step.target, False, "unknown action")
+                )
         return ExecutionResult(
             test_id=case.id,
             role=case.role,

@@ -29,7 +29,7 @@ MAX_BATCHES = int(os.environ.get("GITHUB_UNIT_TEST_MAX_BATCHES", "8"))
 MAX_CASES = int(os.environ.get("GITHUB_UNIT_TEST_MAX_CASES", "200"))
 # Smaller batches than review: generating tests produces a lot of output tokens,
 # so keep each call light for reliability (fewer timeouts, better partial success).
-_CHAR_BUDGET = 6000           # per-batch character budget sent to the model
+_CHAR_BUDGET = 6000  # per-batch character budget sent to the model
 _PER_FILE_CHARS = 6000
 
 
@@ -59,29 +59,38 @@ class UnitTestAgent:
     ) -> List[Dict[str, Any]]:
         """Return the raw LLM-generated test suites (file -> framework -> cases)."""
         progress = progress or (lambda _msg: None)
-        listing = list_source_files(url, token=token, max_files=MAX_FILES, max_bytes=MAX_FILE_BYTES)
+        listing = list_source_files(
+            url, token=token, max_files=MAX_FILES, max_bytes=MAX_FILE_BYTES
+        )
         owner, repo = listing["owner"], listing["repo"]
         files = listing["files"]
         if not files:
             return []
-        progress(f"[unit-tests] Generating unit tests for {len(files)} source file(s) in {owner}/{repo}")
+        progress(
+            f"[unit-tests] Generating unit tests for {len(files)} source file(s) in {owner}/{repo}"
+        )
 
         suites: List[Dict[str, Any]] = []
         for i, batch in enumerate(self._batches(owner, repo, files, token), start=1):
             if i > MAX_BATCHES:
-                progress(f"[unit-tests] Reached batch cap ({MAX_BATCHES}); stopping for cost control")
+                progress(
+                    f"[unit-tests] Reached batch cap ({MAX_BATCHES}); stopping for cost control"
+                )
                 break
             progress(f"[unit-tests] Writing tests for batch {i} ({len(batch)} file(s))")
             suites.extend(self._generate_batch(batch))
         return suites
 
     # ------------------------------------------------------------------ batching
-    def _batches(self, owner: str, repo: str, files: List[Dict[str, Any]],
-                 token: Optional[str]):
+    def _batches(
+        self, owner: str, repo: str, files: List[Dict[str, Any]], token: Optional[str]
+    ):
         batch: List[Dict[str, str]] = []
         size = 0
         for f in files:
-            text = get_file_text(owner, repo, f["path"], token=token, max_chars=_PER_FILE_CHARS)
+            text = get_file_text(
+                owner, repo, f["path"], token=token, max_chars=_PER_FILE_CHARS
+            )
             if not (text or "").strip():
                 continue
             entry = {"path": f["path"], "text": text}
@@ -94,7 +103,9 @@ class UnitTestAgent:
             yield batch
 
     def _generate_batch(self, batch: List[Dict[str, str]]) -> List[Dict[str, Any]]:
-        blob = "\n\n".join(f"### FILE: {b['path']}\n```\n{b['text']}\n```" for b in batch)
+        blob = "\n\n".join(
+            f"### FILE: {b['path']}\n```\n{b['text']}\n```" for b in batch
+        )
         try:
             data = self.llm.complete(
                 system=UNIT_TEST_SYSTEM,
@@ -110,7 +121,9 @@ class UnitTestAgent:
 
 
 # ---------------------------------------------------------------------- helpers
-def iter_cases(suites: List[Dict[str, Any]]) -> Iterator[Tuple[str, Dict[str, Any], Dict[str, Any]]]:
+def iter_cases(
+    suites: List[Dict[str, Any]],
+) -> Iterator[Tuple[str, Dict[str, Any], Dict[str, Any]]]:
     """Yield (test_id, suite, case) for every valid generated case, in order.
 
     The test_id numbering here is the single source of truth so that the
@@ -148,7 +161,8 @@ def build_case(tid: str, suite: Dict[str, Any], c: Dict[str, Any]) -> TestCase:
         role="unit-test",
         description=(f"{covers} " if covers else "") + f"({category}) — from {path}.",
         preconditions=f"Source file: {path}. Run with {framework}.",
-        acceptance_criteria=[str(x) for x in ac] or ["The assertion(s) in the test hold."],
+        acceptance_criteria=[str(x) for x in ac]
+        or ["The assertion(s) in the test hold."],
         test_type="Unit Test",
         test_data={"file": path, "framework": framework},
         steps=[],
@@ -171,19 +185,29 @@ def records_generated(
         title = str(c.get("title", "Unit test"))
         code = str(c.get("test_code", "") or "")
         cases.append(build_case(tid, suite, c))
-        results.append(ExecutionResult(
-            test_id=tid,
-            actual_result=code or "(no code generated)",
-            role="unit-test",
-            step_results=[StepResult(
-                action="generate", target=path, ok=True,
-                detail=(code[:1500] + " …") if len(code) > 1500 else code,
-            )],
-        ))
-        verdicts.append(Verdict(
-            test_id=tid, status="PASS",
-            reasoning=f"Generated {framework} unit test covering {covers or title}.",
-            role="unit-test", severity="None",
-            remarks=f"Generated {framework} unit test ({category}) — not executed.",
-        ))
+        results.append(
+            ExecutionResult(
+                test_id=tid,
+                actual_result=code or "(no code generated)",
+                role="unit-test",
+                step_results=[
+                    StepResult(
+                        action="generate",
+                        target=path,
+                        ok=True,
+                        detail=(code[:1500] + " …") if len(code) > 1500 else code,
+                    )
+                ],
+            )
+        )
+        verdicts.append(
+            Verdict(
+                test_id=tid,
+                status="PASS",
+                reasoning=f"Generated {framework} unit test covering {covers or title}.",
+                role="unit-test",
+                severity="None",
+                remarks=f"Generated {framework} unit test ({category}) — not executed.",
+            )
+        )
     return cases, results, verdicts

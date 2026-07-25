@@ -117,12 +117,23 @@ Rules:
 """
 
 
-def respond(message: str, history: List[Dict[str, Any]], context: Dict[str, Any],
-            api_key: Optional[str] = None, base_url: Optional[str] = None,
-            provider: str = "openai", model: str = "") -> Dict[str, Any]:
+def respond(
+    message: str,
+    history: List[Dict[str, Any]],
+    context: Dict[str, Any],
+    api_key: Optional[str] = None,
+    base_url: Optional[str] = None,
+    provider: str = "openai",
+    model: str = "",
+) -> Dict[str, Any]:
     """Return {"reply": str, "action": dict|None}. Raises LLMError if unconfigured."""
 
-    llm = LLM(model=model or COPILOT_MODEL, api_key=api_key, base_url=base_url, provider=provider)
+    llm = LLM(
+        model=model or COPILOT_MODEL,
+        api_key=api_key,
+        base_url=base_url,
+        provider=provider,
+    )
     if not llm.configured:
         raise LLMError(
             "The Copilot needs an OpenAI API key. Add yours in "
@@ -140,7 +151,9 @@ def respond(message: str, history: List[Dict[str, Any]], context: Dict[str, Any]
     hist = context.pop("history_stats", None)
     hist_block = (
         f"Run history summary (ALL past pipelines) (JSON):\n"
-        f"{json.dumps(hist, ensure_ascii=False)}\n\n" if hist is not None else ""
+        f"{json.dumps(hist, ensure_ascii=False)}\n\n"
+        if hist is not None
+        else ""
     )
     user = (
         f"{hist_block}"
@@ -152,7 +165,10 @@ def respond(message: str, history: List[Dict[str, Any]], context: Dict[str, Any]
     data = llm.complete(system=_SYSTEM, user=user, context={"task": "copilot"})
 
     if not isinstance(data, dict) or data.get("_parse_error"):
-        return {"reply": "Sorry, I couldn't process that. Could you rephrase?", "action": None}
+        return {
+            "reply": "Sorry, I couldn't process that. Could you rephrase?",
+            "action": None,
+        }
     reply = str(data.get("reply") or "").strip() or "Okay."
     action = data.get("action")
     if not isinstance(action, dict) or not action.get("type"):

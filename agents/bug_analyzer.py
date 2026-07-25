@@ -27,7 +27,9 @@ class BugAnalyzerAgent:
     def __init__(self, llm: LLM) -> None:
         self.llm = llm
 
-    def analyze(self, cases: List[TestCase], results: List[ExecutionResult]) -> List[Verdict]:
+    def analyze(
+        self, cases: List[TestCase], results: List[ExecutionResult]
+    ) -> List[Verdict]:
         """Judge each case (LLM-as-judge). The per-case verdicts are independent,
         so we fan them out across a thread pool — one slow reasoning call per
         case in series was the main source of latency. Order is preserved."""
@@ -54,13 +56,15 @@ class BugAnalyzerAgent:
 
         execution_ok = res.error is None and all(s.ok for s in res.step_results)
         had_error = res.error is not None
-        steps_desc = "; ".join(
-            f"{s.action} {s.target}".strip() for s in res.step_results
-        )[:600] or "(none)"
+        steps_desc = (
+            "; ".join(f"{s.action} {s.target}".strip() for s in res.step_results)[:600]
+            or "(none)"
+        )
         failing = next((s for s in res.step_results if not s.ok), None)
         failing_desc = (
             f"{failing.action} {failing.target} — {failing.detail}".strip()
-            if failing else "(none)"
+            if failing
+            else "(none)"
         )
         data = self.llm.complete(
             system=BUG_SYSTEM,

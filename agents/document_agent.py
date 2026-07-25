@@ -47,7 +47,9 @@ class DocumentAgent:
             )
         return scenarios
 
-    def scenarios_from_crawl(self, crawl: Any, role: Optional[str] = None) -> List[Scenario]:
+    def scenarios_from_crawl(
+        self, crawl: Any, role: Optional[str] = None
+    ) -> List[Scenario]:
         """Generate-path helper: derive scenarios from a discovered site map."""
 
         scenarios: List[Scenario] = []
@@ -68,11 +70,18 @@ class DocumentAgent:
         for form in getattr(crawl, "forms", []) or []:
             kind = (form.get("kind") or "form").lower()
             if "login" in kind or "sign" in kind:
-                add("Login", f"Submit the login form at {form.get('action', crawl.url)} and reach a logged-in page.", "High")
+                add(
+                    "Login",
+                    f"Submit the login form at {form.get('action', crawl.url)} and reach a logged-in page.",
+                    "High",
+                )
             elif "search" in kind:
                 add("Search", "Use the search form and verify results are shown.")
             else:
-                add("Form", f"Fill and submit the {kind} form and verify a success state.")
+                add(
+                    "Form",
+                    f"Fill and submit the {kind} form and verify a success state.",
+                )
         for link in (getattr(crawl, "links", []) or [])[:5]:
             add("Navigation", f"Navigate to {link} and verify the page loads.", "Low")
         return scenarios

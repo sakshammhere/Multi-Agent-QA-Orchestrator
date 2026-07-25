@@ -35,7 +35,7 @@ EMAIL = os.environ.get("DEMO_EMAIL", "guptasaksham0301@gmail.com")
 PASSWORD = os.environ.get("DEMO_PASSWORD", "Saksham@12345")
 VW, VH = 1920, 1080
 
-VOICE = os.environ.get("DEMO_VOICE", "onyx")           # natural male voice
+VOICE = os.environ.get("DEMO_VOICE", "onyx")  # natural male voice
 TTS_MODEL = os.environ.get("DEMO_TTS_MODEL", "gpt-4o-mini-tts")
 TTS_INSTRUCTIONS = (
     "Speak as a confident, warm male product narrator for a polished software "
@@ -70,12 +70,19 @@ KEY = _ENV.get("openai_api_key") or _ENV.get("OPENAI_API_KEY") or ""
 
 # --------------------------------------------------------------------------- tts
 def tts(text: str, dest: str) -> None:
-    body = json.dumps({
-        "model": TTS_MODEL, "voice": VOICE, "input": text,
-        "instructions": TTS_INSTRUCTIONS, "response_format": "mp3",
-    }).encode()
+    body = json.dumps(
+        {
+            "model": TTS_MODEL,
+            "voice": VOICE,
+            "input": text,
+            "instructions": TTS_INSTRUCTIONS,
+            "response_format": "mp3",
+        }
+    ).encode()
     req = urllib.request.Request(
-        f"{BASE}/audio/speech", data=body, method="POST",
+        f"{BASE}/audio/speech",
+        data=body,
+        method="POST",
         headers={"Authorization": f"Bearer {KEY}", "Content-Type": "application/json"},
     )
     with urllib.request.urlopen(req, timeout=120) as resp:
@@ -85,10 +92,22 @@ def tts(text: str, dest: str) -> None:
 
 
 def duration_of(path: str) -> float:
-    out = subprocess.check_output([
-        "ffprobe", "-v", "error", "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1", path,
-    ]).decode().strip()
+    out = (
+        subprocess.check_output(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration",
+                "-of",
+                "default=noprint_wrappers=1:nokey=1",
+                path,
+            ]
+        )
+        .decode()
+        .strip()
+    )
     try:
         return float(out)
     except ValueError:
@@ -142,15 +161,13 @@ def scroll_top(page):
 
 def ensure_step1_open(page):
     """The 'Choose a workflow' accordion collapses after a pick — re-open it."""
-    page.evaluate(
-        """() => {
+    page.evaluate("""() => {
             const s = document.querySelector('.step[data-step="1"]');
             if (s && s.classList.contains('collapsed')) {
                 const h = s.querySelector('.step-head');
                 if (h) h.click();
             }
-        }"""
-    )
+        }""")
 
 
 def ensure_section_open(page, selector: str):
@@ -168,8 +185,7 @@ def ensure_section_open(page, selector: str):
 
 def redact_openai_url(page):
     """Blur the firm-specific OpenAI gateway URL shown in Settings > Connections."""
-    page.evaluate(
-        r"""() => {
+    page.evaluate(r"""() => {
             document.querySelectorAll('#openaiHint code').forEach(c => {
                 if (/https?:\/\//.test(c.textContent || '')) {
                     c.style.filter = 'blur(6px)';
@@ -179,8 +195,7 @@ def redact_openai_url(page):
                     c.style.userSelect = 'none';
                 }
             });
-        }"""
-    )
+        }""")
 
 
 def do_login(page):
@@ -215,6 +230,7 @@ def safe(fn):
 def pick_report():
     """Pick a rich spec test-case report (HTML) to walk through on screen."""
     import glob
+
     pref = os.path.join(ROOT, "outputs", "reports", "report_d498affc853e.html")
     if os.path.exists(pref):
         return pref
@@ -251,9 +267,14 @@ def _cat_of(summary: str) -> str:
 
 def _cat_color(cat: str) -> str:
     return {
-        "smoke": "#f0b429", "security": "#ef4444", "ui": "#06b6d4",
-        "authorization": "#a855f7", "non-functional": "#14b8a6",
-        "functional": "#3b82f6", "positive": "#22c55e", "negative": "#f97316",
+        "smoke": "#f0b429",
+        "security": "#ef4444",
+        "ui": "#06b6d4",
+        "authorization": "#a855f7",
+        "non-functional": "#14b8a6",
+        "functional": "#3b82f6",
+        "positive": "#22c55e",
+        "negative": "#f97316",
         "boundary": "#eab308",
     }.get((cat or "").lower(), "#64748b")
 
@@ -267,12 +288,14 @@ def render_jira_html(pk: str, base: str, rows, epics: int) -> str:
             cats[c] = cats.get(c, 0) + 1
     chips = "".join(
         f'<span class="chip" style="border-color:{_cat_color(c)};color:{_cat_color(c)}">'
-        f'{c} · {n}</span>'
+        f"{c} · {n}</span>"
         for c, n in sorted(cats.items(), key=lambda kv: -kv[1])
     )
-    third = (f'<div class="stat"><b>{len(cats)}</b><span>categories covered</span></div>'
-             if cats else
-             f'<div class="stat"><b>{epics}</b><span>module epics</span></div>')
+    third = (
+        f'<div class="stat"><b>{len(cats)}</b><span>categories covered</span></div>'
+        if cats
+        else f'<div class="stat"><b>{epics}</b><span>module epics</span></div>'
+    )
     items = []
     for r in rows:
         cat = _cat_of(r["summary"])
@@ -336,6 +359,7 @@ def build_jira_showcase():
     """Fetch real issues from the connected JIRA project and render a showcase
     page. Read-only. Returns the HTML path, or None if unavailable."""
     import urllib.parse
+
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
     # crypto/jira read config from the environment — mirror .env (e.g. the
@@ -387,13 +411,15 @@ def build_jira_showcase():
         typ = ((f.get("issuetype") or {}).get("name")) or "Task"
         if typ.lower() == "epic":
             epics += 1
-        rows.append({
-            "key": it.get("key", ""),
-            "type": typ,
-            "summary": (f.get("summary") or "")[:118],
-            "status": ((f.get("status") or {}).get("name")) or "",
-            "priority": ((f.get("priority") or {}).get("name")) or "",
-        })
+        rows.append(
+            {
+                "key": it.get("key", ""),
+                "type": typ,
+                "summary": (f.get("summary") or "")[:118],
+                "status": ((f.get("status") or {}).get("name")) or "",
+                "priority": ((f.get("priority") or {}).get("name")) or "",
+            }
+        )
     dest = os.path.join(OUT, "jira_showcase.html")
     with open(dest, "w", encoding="utf-8") as fh:
         fh.write(render_jira_html(pk, base, rows, epics))
@@ -429,11 +455,11 @@ def build_scenes(report_html=None, jira_html=None):
 
     def s_runviews(page):
         scroll_to(page, "#runsPanel")
-        page.wait_for_timeout(3400)                     # hold on Cards
+        page.wait_for_timeout(3400)  # hold on Cards
         safe(lambda: page.click('#runsView [data-rv="matrix"]'))
-        page.wait_for_timeout(3200)                     # Matrix heatmap
+        page.wait_for_timeout(3200)  # Matrix heatmap
         safe(lambda: page.click('#runsView [data-rv="table"]'))
-        page.wait_for_timeout(3200)                     # Table
+        page.wait_for_timeout(3200)  # Table
         safe(lambda: page.click('#runsView [data-rv="cards"]'))
         page.wait_for_timeout(1400)
 
@@ -463,7 +489,7 @@ def build_scenes(report_html=None, jira_html=None):
         page.wait_for_timeout(1100)
         scroll_to(page, '.step[data-step="2"]', block="start")
         page.wait_for_timeout(1400)
-        for m in ("document", "plan", "generate"):     # Upload / Paste / Test a site
+        for m in ("document", "plan", "generate"):  # Upload / Paste / Test a site
             safe(lambda m=m: page.hover(f'.tab[data-mode="{m}"]'))
             page.wait_for_timeout(1500)
 
@@ -563,91 +589,151 @@ def build_scenes(report_html=None, jira_html=None):
         page.wait_for_timeout(2000)
 
     scenes = [
-        {"id": "01_problem", "action": s_problem, "text":
-            "Software teams ship faster than ever, yet quality can't keep pace. Manual "
+        {
+            "id": "01_problem",
+            "action": s_problem,
+            "text": "Software teams ship faster than ever, yet quality can't keep pace. Manual "
             "testing is slow, inconsistent, and expensive, and regressions slip into "
             "production. The goal is clear and measurable: comprehensive, reliable "
-            "coverage on every release, in minutes, not weeks."},
-        {"id": "02_what", "action": s_what, "text":
-            "Meet QA Copilot, an autonomous quality platform. Give it a test plan, a live "
+            "coverage on every release, in minutes, not weeks.",
+        },
+        {
+            "id": "02_what",
+            "action": s_what,
+            "text": "Meet QA Copilot, an autonomous quality platform. Give it a test plan, a live "
             "URL, a GitHub repository, or a requirements document, and it designs and runs "
-            "thorough tests for you, then hands your team clear, actionable reports."},
-        {"id": "03_login", "action": s_login, "text":
-            "Getting started takes seconds. Sign in securely. Every account is fully "
-            "isolated, and your credentials are encrypted at rest."},
-        {"id": "04_dashboard", "action": s_dashboard, "text":
-            "This is your quality dashboard. At a glance, you see pass rate, tests "
+            "thorough tests for you, then hands your team clear, actionable reports.",
+        },
+        {
+            "id": "03_login",
+            "action": s_login,
+            "text": "Getting started takes seconds. Sign in securely. Every account is fully "
+            "isolated, and your credentials are encrypted at rest.",
+        },
+        {
+            "id": "04_dashboard",
+            "action": s_dashboard,
+            "text": "This is your quality dashboard. At a glance, you see pass rate, tests "
             "executed, and failures across every run. The health of your product, always "
-            "up to date."},
-        {"id": "05_runviews", "action": s_runviews, "text":
-            "Each run gets a unique run I-D and an optional name, so nothing is ever lost. "
+            "up to date.",
+        },
+        {
+            "id": "05_runviews",
+            "action": s_runviews,
+            "text": "Each run gets a unique run I-D and an optional name, so nothing is ever lost. "
             "Visualize your history your way: as cards, as a matrix heatmap, or as a "
             "detailed table. Clear indicators show which runs came from GitHub, and which "
-            "created their test cases in JIRA."},
-        {"id": "06_trends", "action": s_trends, "text":
-            "Trends over time reveal the bigger picture: pass rate across releases, "
+            "created their test cases in JIRA.",
+        },
+        {
+            "id": "06_trends",
+            "action": s_trends,
+            "text": "Trends over time reveal the bigger picture: pass rate across releases, "
             "results for every run, and exactly where your tests are coming from. Quality "
-            "you can track, not guess at."},
-        {"id": "07_run_intro", "action": s_run_intro, "text":
-            "Starting a new run is guided and simple. You choose from three powerful "
-            "workflows. Let's walk through each one."},
-        {"id": "08_wf_functional", "action": s_wf_functional, "text":
-            "First, the functional test run. Upload or paste a test plan, or simply point "
+            "you can track, not guess at.",
+        },
+        {
+            "id": "07_run_intro",
+            "action": s_run_intro,
+            "text": "Starting a new run is guided and simple. You choose from three powerful "
+            "workflows. Let's walk through each one.",
+        },
+        {
+            "id": "08_wf_functional",
+            "action": s_wf_functional,
+            "text": "First, the functional test run. Upload or paste a test plan, or simply point "
             "QA Copilot at a live URL. It drives a real browser end to end and reports "
-            "pass or fail, with screenshots and evidence for every step."},
-        {"id": "09_wf_repo", "action": s_wf_repo, "text":
-            "Second, GitHub repository Q-A. Pick a repository, and QA Copilot performs "
+            "pass or fail, with screenshots and evidence for every step.",
+        },
+        {
+            "id": "09_wf_repo",
+            "action": s_wf_repo,
+            "text": "Second, GitHub repository Q-A. Pick a repository, and QA Copilot performs "
             "static code analysis, then runs the project's existing unit tests, or "
-            "generates and runs them automatically when none exist."},
-        {"id": "10_wf_spec", "action": s_wf_spec, "text":
-            "Third, spec to test cases. Upload a business or functional requirements "
+            "generates and runs them automatically when none exist.",
+        },
+        {
+            "id": "10_wf_spec",
+            "action": s_wf_spec,
+            "text": "Third, spec to test cases. Upload a business or functional requirements "
             "document, and the A-I turns it into a complete, structured test suite, with "
-            "no manual writing required."},
-        {"id": "11_ai_categories", "action": s_ai_categories, "text":
-            "And it's genuinely comprehensive. A team of specialized A-I agents works in "
+            "no manual writing required.",
+        },
+        {
+            "id": "11_ai_categories",
+            "action": s_ai_categories,
+            "text": "And it's genuinely comprehensive. A team of specialized A-I agents works in "
             "parallel across functional, positive, negative, boundary, security, "
             "authorization, U-I, non-functional, and smoke tests, covering every module. "
             "Because they run concurrently, you get deep, high-quality coverage in a "
-            "fraction of the time."},
-        {"id": "12_jira_toggle", "action": s_jira_toggle, "text":
-            "When JIRA is connected, flip a single switch, and every designed test case is "
+            "fraction of the time.",
+        },
+        {
+            "id": "12_jira_toggle",
+            "action": s_jira_toggle,
+            "text": "When JIRA is connected, flip a single switch, and every designed test case is "
             "created right in your project as a fully detailed, tracked issue, complete "
             "with steps, expected results, and priority. Prefer files? Download the whole "
-            "suite as Excel or C-S-V."},
-        {"id": "13_voice", "action": s_voice, "text":
-            "Prefer to work hands-free? Launch a run entirely by voice. And the built-in "
+            "suite as Excel or C-S-V.",
+        },
+        {
+            "id": "13_voice",
+            "action": s_voice,
+            "text": "Prefer to work hands-free? Launch a run entirely by voice. And the built-in "
             "A-I Copilot is always one click away. Ask it to navigate, start a run, or "
-            "explain your results in plain English."},
-        {"id": "14_reports", "action": s_reports, "text":
-            "Every run produces professional, shareable reports, in Excel, C-S-V, JSON, "
-            "and H-T-M-L, with your full history neatly organized by run and by user."},
-        {"id": "15_settings", "action": s_settings, "text":
-            "In settings, connect the tools you already use: GitHub, JIRA, and your own "
+            "explain your results in plain English.",
+        },
+        {
+            "id": "14_reports",
+            "action": s_reports,
+            "text": "Every run produces professional, shareable reports, in Excel, C-S-V, JSON, "
+            "and H-T-M-L, with your full history neatly organized by run and by user.",
+        },
+        {
+            "id": "15_settings",
+            "action": s_settings,
+            "text": "In settings, connect the tools you already use: GitHub, JIRA, and your own "
             "A-I provider, so QA Copilot fits neatly into your existing workflow, with "
-            "every secret encrypted."},
+            "every secret encrypted.",
+        },
     ]
 
     if report_html:
-        scenes.append({"id": "16_report", "action": s_report, "text":
-            "Let's open a generated report. Every test case is fully documented: a unique "
-            "I-D, the module it belongs to, the scenario, preconditions, step-by-step "
-            "instructions, test data, and the expected result, along with its priority and "
-            "type. This single suite spans hundreds of cases across every category, giving "
-            "you traceable, audit-ready coverage of the entire application."})
+        scenes.append(
+            {
+                "id": "16_report",
+                "action": s_report,
+                "text": "Let's open a generated report. Every test case is fully documented: a unique "
+                "I-D, the module it belongs to, the scenario, preconditions, step-by-step "
+                "instructions, test data, and the expected result, along with its priority and "
+                "type. This single suite spans hundreds of cases across every category, giving "
+                "you traceable, audit-ready coverage of the entire application.",
+            }
+        )
 
     if jira_html:
-        scenes.append({"id": "17_jira", "action": s_jira, "text":
-            "And here are those very test cases, created automatically in JIRA. Each one "
-            "is tagged by category, from smoke and security to U-I and authorization, and "
-            "ready for your team to plan, assign, and track. From a document to a live, "
-            "structured backlog in minutes."})
+        scenes.append(
+            {
+                "id": "17_jira",
+                "action": s_jira,
+                "text": "And here are those very test cases, created automatically in JIRA. Each one "
+                "is tagged by category, from smoke and security to U-I and authorization, and "
+                "ready for your team to plan, assign, and track. From a document to a live, "
+                "structured backlog in minutes.",
+            }
+        )
 
-    scenes.append({"id": "18_impact", "action": s_impact, "text":
-        "The impact is real, and measurable: comprehensive coverage in minutes instead of "
-        "weeks, fewer regressions in production, faster releases, and dramatically lower "
-        "Q-A costs. From a plan, a repository, or a single document, to a complete, "
-        "tested, documented quality suite. That's QA Copilot: autonomous quality, "
-        "delivered."})
+    scenes.append(
+        {
+            "id": "18_impact",
+            "action": s_impact,
+            "text": "The impact is real, and measurable: comprehensive coverage in minutes instead of "
+            "weeks, fewer regressions in production, faster releases, and dramatically lower "
+            "Q-A costs. From a plan, a repository, or a single document, to a complete, "
+            "tested, documented quality suite. That's QA Copilot: autonomous quality, "
+            "delivered.",
+        }
+    )
 
     return scenes
 
@@ -662,7 +748,9 @@ def main() -> int:
 
     # Assets to walk through on screen.
     report_html = pick_report()
-    print(f"Report walkthrough: {os.path.basename(report_html) if report_html else 'NONE'}")
+    print(
+        f"Report walkthrough: {os.path.basename(report_html) if report_html else 'NONE'}"
+    )
     print("Building JIRA showcase from the connected project…")
     jira_html = build_jira_showcase()
 
@@ -686,14 +774,30 @@ def main() -> int:
         for sc in scenes:
             fh.write(f"file '{os.path.join(AUD, sc['id'] + '.mp3')}'\n")
     narration = os.path.join(OUT, "narration.m4a")
-    subprocess.run([
-        "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", concat_list,
-        "-c:a", "aac", "-b:a", "192k", narration,
-    ], check=True, capture_output=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            concat_list,
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            narration,
+        ],
+        check=True,
+        capture_output=True,
+    )
 
     # 3) Record the app, holding each scene for its narration duration.
     print("Recording walkthrough…")
     from playwright.sync_api import sync_playwright
+
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--force-color-profile=srgb"])
         context = browser.new_context(
@@ -720,13 +824,40 @@ def main() -> int:
 
     # 4) Mux narration over the recording -> final MP4 (trim to audio length).
     print("Compositing final MP4…")
-    subprocess.run([
-        "ffmpeg", "-y", "-i", video_path, "-i", narration,
-        "-map", "0:v:0", "-map", "1:a:0",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-        "-vf", f"scale={VW}:{VH}:force_original_aspect_ratio=decrease,pad={VW}:{VH}:(ow-iw)/2:(oh-ih)/2,fps=30",
-        "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", FINAL,
-    ], check=True, capture_output=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-i",
+            video_path,
+            "-i",
+            narration,
+            "-map",
+            "0:v:0",
+            "-map",
+            "1:a:0",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "medium",
+            "-crf",
+            "20",
+            "-pix_fmt",
+            "yuv420p",
+            "-vf",
+            f"scale={VW}:{VH}:force_original_aspect_ratio=decrease,pad={VW}:{VH}:(ow-iw)/2:(oh-ih)/2,fps=30",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-shortest",
+            "-movflags",
+            "+faststart",
+            FINAL,
+        ],
+        check=True,
+        capture_output=True,
+    )
 
     print(f"\nDONE -> {FINAL}")
     print(f"Length ~ {duration_of(FINAL):.1f}s")

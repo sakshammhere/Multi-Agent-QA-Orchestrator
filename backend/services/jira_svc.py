@@ -87,7 +87,9 @@ def _load_from_supabase(user_token: str, uid: str) -> Optional[Dict[str, str]]:
     return None
 
 
-def _persist_to_supabase(user_token: str, uid: str, conn: Optional[Dict[str, str]]) -> bool:
+def _persist_to_supabase(
+    user_token: str, uid: str, conn: Optional[Dict[str, str]]
+) -> bool:
     """Store or clear the Jira connection for this user in Supabase."""
     if not user_token or not uid or not sb.configured():
         return False
@@ -113,8 +115,13 @@ def _auth_header(email: str, token: str) -> str:
     return "Basic " + base64.b64encode(raw).decode("ascii")
 
 
-def _request(conn: Dict[str, str], path: str, method: str = "GET",
-             payload: Optional[Dict[str, Any]] = None, timeout: int = 25) -> Any:
+def _request(
+    conn: Dict[str, str],
+    path: str,
+    method: str = "GET",
+    payload: Optional[Dict[str, Any]] = None,
+    timeout: int = 25,
+) -> Any:
     url = _normalize_base(conn["base_url"]) + path
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = urllib.request.Request(url, data=data, method=method)
@@ -148,7 +155,9 @@ def has_conn(uid: Optional[str], user_token: Optional[str] = None) -> bool:
     return bool(uid and _conns.get(uid))
 
 
-def get_conn(uid: Optional[str], user_token: Optional[str] = None) -> Optional[Dict[str, str]]:
+def get_conn(
+    uid: Optional[str], user_token: Optional[str] = None
+) -> Optional[Dict[str, str]]:
     """Return this user's Jira connection dict (Supabase-first)."""
     if user_token and uid:
         conn = _load_from_supabase(user_token, uid)
@@ -171,8 +180,14 @@ def status(uid: Optional[str]) -> Dict[str, Any]:
     }
 
 
-def connect(uid: str, base_url: str, email: str, token: str,
-            project_key: str = "", user_token: Optional[str] = None) -> Optional[Dict[str, Any]]:
+def connect(
+    uid: str,
+    base_url: str,
+    email: str,
+    token: str,
+    project_key: str = "",
+    user_token: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
     """Validate + store a JIRA connection. Stores to Supabase first if available."""
     base_url = _normalize_base(base_url)
     email = (email or "").strip()
@@ -180,8 +195,12 @@ def connect(uid: str, base_url: str, email: str, token: str,
     project_key = (project_key or "").strip().upper()
     if not (uid and base_url and email and token):
         return None
-    conn = {"base_url": base_url, "email": email, "token": token,
-            "project_key": project_key}
+    conn = {
+        "base_url": base_url,
+        "email": email,
+        "token": token,
+        "project_key": project_key,
+    }
     acct = _validate(conn)
     if not acct:
         return None
@@ -190,8 +209,12 @@ def connect(uid: str, base_url: str, email: str, token: str,
     _persist()
     if user_token:
         _persist_to_supabase(user_token, uid, conn)
-    return {"account_id": acct.get("accountId"), "display_name": acct.get("displayName"),
-            "email": acct.get("emailAddress") or email, "project_key": project_key}
+    return {
+        "account_id": acct.get("accountId"),
+        "display_name": acct.get("displayName"),
+        "email": acct.get("emailAddress") or email,
+        "project_key": project_key,
+    }
 
 
 def disconnect(uid: Optional[str], user_token: Optional[str] = None) -> None:
@@ -237,7 +260,9 @@ def _adf(text: str) -> Dict[str, Any]:
     return {"type": "doc", "version": 1, "content": content}
 
 
-def _project_issue_types(conn: Dict[str, str], project_key: str) -> List[Dict[str, Any]]:
+def _project_issue_types(
+    conn: Dict[str, str], project_key: str
+) -> List[Dict[str, Any]]:
     """Return the issue types available in the project (never raises)."""
     try:
         data = _request(conn, f"/rest/api/3/project/{project_key}")
@@ -295,8 +320,8 @@ def _find_epic_link_field(conn: Dict[str, str], project_key: str) -> str:
         )
     except Exception:  # noqa: BLE001
         return ""
-    for proj in (meta.get("projects") or []):
-        for it in (proj.get("issuetypes") or []):
+    for proj in meta.get("projects") or []:
+        for it in proj.get("issuetypes") or []:
             for fid, fdef in (it.get("fields") or {}).items():
                 if str(fdef.get("name") or "").strip().lower() == "epic link":
                     return fid
@@ -317,7 +342,9 @@ def _issue_description(row: Dict[str, Any]) -> str:
         parts += [f"{i}. {s}" for i, s in enumerate(steps, start=1)]
     if row.get("expected_result"):
         parts.append(f"Expected result: {row['expected_result']}")
-    parts.append(f"Category: {row.get('category', 'Functional')} · Priority: {row.get('priority', 'Medium')}")
+    parts.append(
+        f"Category: {row.get('category', 'Functional')} · Priority: {row.get('priority', 'Medium')}"
+    )
     return "\n".join(parts)
 
 
@@ -340,8 +367,7 @@ def _http_detail(exc: Exception) -> str:
 
 def _create_issue(conn: Dict[str, str], fields: Dict[str, Any]) -> str:
     """Create one issue and return its key ("" on soft failure). Raises on HTTP error."""
-    res = _request(conn, "/rest/api/3/issue", method="POST",
-                   payload={"fields": fields})
+    res = _request(conn, "/rest/api/3/issue", method="POST", payload={"fields": fields})
     return res.get("key") or ""
 
 
@@ -369,13 +395,18 @@ def create_test_cases(
         return {"created": 0, "failed": 0, "error": "JIRA is not connected."}
     project_key = conn.get("project_key", "")
     if not project_key:
-        return {"created": 0, "failed": 0,
-                "error": "No JIRA project key set. Reconnect JIRA with a project key."}
+        return {
+            "created": 0,
+            "failed": 0,
+            "error": "No JIRA project key set. Reconnect JIRA with a project key.",
+        }
 
     base = _normalize_base(conn["base_url"])
     issue_types = _project_issue_types(conn, project_key)
     picked = _pick_issue_types(issue_types)
-    child_type = (os.environ.get("QA_JIRA_ISSUE_TYPE") or issue_type or picked["child"] or "Task").strip()
+    child_type = (
+        os.environ.get("QA_JIRA_ISSUE_TYPE") or issue_type or picked["child"] or "Task"
+    ).strip()
     epic_type = (os.environ.get("QA_JIRA_EPIC_TYPE") or picked["epic"] or "").strip()
     group_epics = _bool_env("QA_JIRA_GROUP_EPICS", True) and bool(epic_type)
 
@@ -411,8 +442,10 @@ def create_test_cases(
             except Exception as exc:  # noqa: BLE001 - epics are optional
                 if not first_error:
                     first_error = _http_detail(exc)
-                progress(f"[jira] epic '{m}' failed ({_http_detail(exc)}); "
-                         "cases will be created without an epic")
+                progress(
+                    f"[jira] epic '{m}' failed ({_http_detail(exc)}); "
+                    "cases will be created without an epic"
+                )
         if not epic_by_module:
             group_epics = False  # epics unsupported here; fall back to flat issues
 
@@ -424,7 +457,9 @@ def create_test_cases(
     def _child_fields(row: Dict[str, Any], epic_key: str, mode: str) -> Dict[str, Any]:
         f: Dict[str, Any] = {
             "project": {"key": project_key},
-            "summary": f"[{row.get('category', 'Test')}] {row.get('title', 'Test case')}"[:250],
+            "summary": f"[{row.get('category', 'Test')}] {row.get('title', 'Test case')}"[
+                :250
+            ],
             "description": _adf(_issue_description(row)),
             "issuetype": {"name": child_type},
         }
@@ -434,7 +469,9 @@ def create_test_cases(
             f[epic_link_field] = epic_key
         return f
 
-    progress(f"[jira] Creating {len(rows)} test case(s) as '{child_type}' in {project_key}…")
+    progress(
+        f"[jira] Creating {len(rows)} test case(s) as '{child_type}' in {project_key}…"
+    )
     for row in rows:
         module = str(row.get("module") or "General").strip() or "General"
         epic_key = epic_by_module.get(module, "")
@@ -468,8 +505,11 @@ def create_test_cases(
             if last_exc and not first_error:
                 first_error = _http_detail(last_exc)
 
-    progress(f"[jira] Created {len(epics_created)} epic(s) and {len(created)} test case(s)"
-             + (f", {failed} failed" if failed else "") + ".")
+    progress(
+        f"[jira] Created {len(epics_created)} epic(s) and {len(created)} test case(s)"
+        + (f", {failed} failed" if failed else "")
+        + "."
+    )
     return {
         "created": len(created),
         "epics": len(epics_created),

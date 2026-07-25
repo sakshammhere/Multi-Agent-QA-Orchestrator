@@ -47,7 +47,11 @@ _JS_FRAMEWORKS = ("jest", "vitest", "mocha", "jasmine")
 
 
 def execution_enabled() -> bool:
-    return os.environ.get("QA_GITHUB_UNIT_TEST_EXEC", "true").lower() not in ("0", "false", "no")
+    return os.environ.get("QA_GITHUB_UNIT_TEST_EXEC", "true").lower() not in (
+        "0",
+        "false",
+        "no",
+    )
 
 
 class UnitTestRunner:
@@ -113,21 +117,30 @@ class UnitTestRunner:
             shutil.rmtree(workdir, ignore_errors=True)
 
     # ------------------------------------------------------------------- clone
-    def _clone(self, owner: str, repo: str, token: Optional[str],
-               dest: str, progress: Callable[[str], None]) -> bool:
+    def _clone(
+        self,
+        owner: str,
+        repo: str,
+        token: Optional[str],
+        dest: str,
+        progress: Callable[[str], None],
+    ) -> bool:
         tok = (token or os.environ.get("GITHUB_TOKEN", "") or "").strip()
         if tok:
             clone_url = f"https://x-access-token:{tok}@github.com/{owner}/{repo}.git"
         else:
             clone_url = f"https://github.com/{owner}/{repo}.git"
         progress(f"[unit-tests] Cloning {owner}/{repo} to run the tests…")
-        rc, out = _sh(["git", "clone", "--depth", "1", clone_url, dest],
-                      timeout=CLONE_TIMEOUT)
+        rc, out = _sh(
+            ["git", "clone", "--depth", "1", clone_url, dest], timeout=CLONE_TIMEOUT
+        )
         if rc != 0:
             # Retry on the default branch name explicitly (some setups need it).
             branch = repo_default_branch(owner, repo, token)
-            rc, out = _sh(["git", "clone", "--depth", "1", "--branch", branch,
-                           clone_url, dest], timeout=CLONE_TIMEOUT)
+            rc, out = _sh(
+                ["git", "clone", "--depth", "1", "--branch", branch, clone_url, dest],
+                timeout=CLONE_TIMEOUT,
+            )
         if rc != 0:
             msg = _redact(out, tok)
             progress(f"[unit-tests] execution skipped: clone failed ({msg[:200]})")
@@ -135,9 +148,12 @@ class UnitTestRunner:
         return True
 
     # ------------------------------------------------------------------ python
-    def _run_python(self, repo_dir: str,
-                    cases: List[Tuple[str, Dict[str, Any], Dict[str, Any]]],
-                    progress: Callable[[str], None]) -> Dict[str, Dict[str, str]]:
+    def _run_python(
+        self,
+        repo_dir: str,
+        cases: List[Tuple[str, Dict[str, Any], Dict[str, Any]]],
+        progress: Callable[[str], None],
+    ) -> Dict[str, Dict[str, str]]:
         tests_dir = os.path.join(repo_dir, _TESTS_DIRNAME)
         os.makedirs(tests_dir, exist_ok=True)
         stem_to_tid: Dict[str, str] = {}
@@ -145,58 +161,129 @@ class UnitTestRunner:
             stem = f"test_{tid.lower().replace('-', '_')}"
             stem_to_tid[stem] = tid
             code = str(c.get("test_code", "") or "")
-            _write(os.path.join(tests_dir, f"{stem}.py"),
-                   f"# {c.get('title', '')}\n{code}\n")
+            _write(
+                os.path.join(tests_dir, f"{stem}.py"),
+                f"# {c.get('title', '')}\n{code}\n",
+            )
 
         # Throwaway virtualenv so we never pollute the app's environment.
         venv = os.path.join(repo_dir, ".qa_venv")
         rc, out = _sh([sys.executable, "-m", "venv", venv], timeout=180)
         if rc != 0:
-            progress(f"[unit-tests] venv creation failed; marking python tests blocked ({out[:120]})")
-            return {tid: {"status": "BLOCKED", "detail": f"venv failed: {out[:400]}"}
-                    for tid, _s, _c in cases}
+            progress(
+                f"[unit-tests] venv creation failed; marking python tests blocked ({out[:120]})"
+            )
+            return {
+                tid: {"status": "BLOCKED", "detail": f"venv failed: {out[:400]}"}
+                for tid, _s, _c in cases
+            }
         py = os.path.join(venv, "bin", "python")
         if not os.path.exists(py):  # windows layout, unlikely on macOS
             py = os.path.join(venv, "Scripts", "python.exe")
 
         progress("[unit-tests] Installing dependencies + pytest in an isolated venv…")
-        _sh([py, "-m", "pip", "install", "--disable-pip-version-check", "-q", "-U", "pip"],
-            timeout=180, cwd=repo_dir)
+        _sh(
+            [
+                py,
+                "-m",
+                "pip",
+                "install",
+                "--disable-pip-version-check",
+                "-q",
+                "-U",
+                "pip",
+            ],
+            timeout=180,
+            cwd=repo_dir,
+        )
         req = os.path.join(repo_dir, "requirements.txt")
         if os.path.exists(req):
-            _sh([py, "-m", "pip", "install", "--disable-pip-version-check", "-q", "-r", req],
-                timeout=INSTALL_TIMEOUT, cwd=repo_dir)
-        elif any(os.path.exists(os.path.join(repo_dir, f))
-                 for f in ("pyproject.toml", "setup.py", "setup.cfg")):
-            _sh([py, "-m", "pip", "install", "--disable-pip-version-check", "-q", "-e", "."],
-                timeout=INSTALL_TIMEOUT, cwd=repo_dir)
-        _sh([py, "-m", "pip", "install", "--disable-pip-version-check", "-q", "pytest"],
-            timeout=180, cwd=repo_dir)
+            _sh(
+                [
+                    py,
+                    "-m",
+                    "pip",
+                    "install",
+                    "--disable-pip-version-check",
+                    "-q",
+                    "-r",
+                    req,
+                ],
+                timeout=INSTALL_TIMEOUT,
+                cwd=repo_dir,
+            )
+        elif any(
+            os.path.exists(os.path.join(repo_dir, f))
+            for f in ("pyproject.toml", "setup.py", "setup.cfg")
+        ):
+            _sh(
+                [
+                    py,
+                    "-m",
+                    "pip",
+                    "install",
+                    "--disable-pip-version-check",
+                    "-q",
+                    "-e",
+                    ".",
+                ],
+                timeout=INSTALL_TIMEOUT,
+                cwd=repo_dir,
+            )
+        _sh(
+            [py, "-m", "pip", "install", "--disable-pip-version-check", "-q", "pytest"],
+            timeout=180,
+            cwd=repo_dir,
+        )
 
         progress("[unit-tests] Running pytest…")
         junit = os.path.join(repo_dir, ".qa_junit.xml")
         env = dict(os.environ)
         env["PYTHONPATH"] = repo_dir + os.pathsep + env.get("PYTHONPATH", "")
         rc, out = _sh(
-            [py, "-m", "pytest", _TESTS_DIRNAME, "-q", "-p", "no:cacheprovider",
-             f"--junitxml={junit}"],
-            timeout=RUN_TIMEOUT, cwd=repo_dir, env=env,
+            [
+                py,
+                "-m",
+                "pytest",
+                _TESTS_DIRNAME,
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                f"--junitxml={junit}",
+            ],
+            timeout=RUN_TIMEOUT,
+            cwd=repo_dir,
+            env=env,
         )
         outcomes = _parse_junit(junit, stem_to_tid)
         # Any case pytest never reported on (collection blew up) → blocked.
         for tid, _s, _c in cases:
-            outcomes.setdefault(tid, {"status": "BLOCKED",
-                                      "detail": _tail(out, 600) or "pytest produced no result for this test."})
+            outcomes.setdefault(
+                tid,
+                {
+                    "status": "BLOCKED",
+                    "detail": _tail(out, 600)
+                    or "pytest produced no result for this test.",
+                },
+            )
         return outcomes
 
     # -------------------------------------------------------------------- node
-    def _run_node(self, repo_dir: str,
-                  cases: List[Tuple[str, Dict[str, Any], Dict[str, Any]]],
-                  progress: Callable[[str], None]) -> Dict[str, Dict[str, str]]:
+    def _run_node(
+        self,
+        repo_dir: str,
+        cases: List[Tuple[str, Dict[str, Any], Dict[str, Any]]],
+        progress: Callable[[str], None],
+    ) -> Dict[str, Dict[str, str]]:
         if not (shutil.which("node") and shutil.which("npm")):
             progress("[unit-tests] node/npm not installed; JS unit tests not executed")
-            return {tid: {"status": "BLOCKED", "detail": "node/npm not available on this machine."}
-                    for tid, _s, _c in cases}
+            return {
+                tid: {
+                    "status": "BLOCKED",
+                    "detail": "node/npm not available on this machine.",
+                }
+                for tid, _s, _c in cases
+            }
 
         tests_dir = os.path.join(repo_dir, _TESTS_DIRNAME)
         os.makedirs(tests_dir, exist_ok=True)
@@ -209,20 +296,38 @@ class UnitTestRunner:
 
         if os.path.exists(os.path.join(repo_dir, "package.json")):
             progress("[unit-tests] Installing npm dependencies…")
-            _sh(["npm", "install", "--no-audit", "--no-fund"],
-                timeout=INSTALL_TIMEOUT, cwd=repo_dir)
+            _sh(
+                ["npm", "install", "--no-audit", "--no-fund"],
+                timeout=INSTALL_TIMEOUT,
+                cwd=repo_dir,
+            )
 
         progress("[unit-tests] Running Jest…")
         report = os.path.join(repo_dir, ".qa_jest.json")
         rc, out = _sh(
-            ["npx", "--yes", "jest", _TESTS_DIRNAME, "--runInBand", "--ci",
-             "--json", f"--outputFile={report}"],
-            timeout=RUN_TIMEOUT, cwd=repo_dir,
+            [
+                "npx",
+                "--yes",
+                "jest",
+                _TESTS_DIRNAME,
+                "--runInBand",
+                "--ci",
+                "--json",
+                f"--outputFile={report}",
+            ],
+            timeout=RUN_TIMEOUT,
+            cwd=repo_dir,
         )
         outcomes = _parse_jest(report, file_to_tid)
         for tid, _s, _c in cases:
-            outcomes.setdefault(tid, {"status": "BLOCKED",
-                                      "detail": _tail(out, 600) or "Jest produced no result for this test."})
+            outcomes.setdefault(
+                tid,
+                {
+                    "status": "BLOCKED",
+                    "detail": _tail(out, 600)
+                    or "Jest produced no result for this test.",
+                },
+            )
         return outcomes
 
     # ---------------------------------------------------------------- records
@@ -242,58 +347,99 @@ class UnitTestRunner:
             cases.append(build_case(tid, suite, c))
 
             oc = outcomes.get(tid)
-            gen_step = StepResult(action="generate", target=path, ok=True,
-                                  detail=(code[:1200] + " …") if len(code) > 1200 else code)
+            gen_step = StepResult(
+                action="generate",
+                target=path,
+                ok=True,
+                detail=(code[:1200] + " …") if len(code) > 1200 else code,
+            )
             if not oc:
                 # Not executed (unsupported framework) — keep as generated PASS.
-                results.append(ExecutionResult(
-                    test_id=tid, actual_result=code or "(no code generated)",
-                    role="unit-test", step_results=[gen_step]))
-                verdicts.append(Verdict(
-                    test_id=tid, status="PASS",
-                    reasoning=f"Generated {framework} unit test (execution not supported for this framework).",
-                    role="unit-test", severity="None",
-                    remarks="Generated — not executed."))
+                results.append(
+                    ExecutionResult(
+                        test_id=tid,
+                        actual_result=code or "(no code generated)",
+                        role="unit-test",
+                        step_results=[gen_step],
+                    )
+                )
+                verdicts.append(
+                    Verdict(
+                        test_id=tid,
+                        status="PASS",
+                        reasoning=f"Generated {framework} unit test (execution not supported for this framework).",
+                        role="unit-test",
+                        severity="None",
+                        remarks="Generated — not executed.",
+                    )
+                )
                 continue
 
             status = oc.get("status", "BLOCKED")
             detail = (oc.get("detail", "") or "").strip()
             ok = status == "PASS"
             run_step = StepResult(
-                action="run", target=path, ok=ok,
-                detail=(f"{framework}: {status}" + (f"\n{detail}" if detail else ""))[:1500])
-            results.append(ExecutionResult(
-                test_id=tid,
-                actual_result=(f"{status} — executed with {framework}."
-                               + (f"\n\n{detail}" if detail else "")),
-                role="unit-test",
-                step_results=[gen_step, run_step],
-                error=None if ok else (detail[:800] or status)))
+                action="run",
+                target=path,
+                ok=ok,
+                detail=(f"{framework}: {status}" + (f"\n{detail}" if detail else ""))[
+                    :1500
+                ],
+            )
+            results.append(
+                ExecutionResult(
+                    test_id=tid,
+                    actual_result=(
+                        f"{status} — executed with {framework}."
+                        + (f"\n\n{detail}" if detail else "")
+                    ),
+                    role="unit-test",
+                    step_results=[gen_step, run_step],
+                    error=None if ok else (detail[:800] or status),
+                )
+            )
 
             if status == "PASS":
-                verdicts.append(Verdict(
-                    test_id=tid, status="PASS",
-                    reasoning=f"Executed with {framework}: the test passed.",
-                    role="unit-test", severity="None",
-                    remarks=f"Ran with {framework}."))
+                verdicts.append(
+                    Verdict(
+                        test_id=tid,
+                        status="PASS",
+                        reasoning=f"Executed with {framework}: the test passed.",
+                        role="unit-test",
+                        severity="None",
+                        remarks=f"Ran with {framework}.",
+                    )
+                )
             elif status == "FAIL":
-                verdicts.append(Verdict(
-                    test_id=tid, status="FAIL",
-                    reasoning=f"Executed with {framework}: the test failed. {title}",
-                    role="unit-test", severity="Medium",
-                    remarks=f"Ran with {framework} — assertion failed.",
-                    root_cause=(detail[:600] or "A test assertion did not hold."),
-                    suggested_fix="Review the failing assertion: fix the source behavior or "
-                                  "correct the test's expectation."))
+                verdicts.append(
+                    Verdict(
+                        test_id=tid,
+                        status="FAIL",
+                        reasoning=f"Executed with {framework}: the test failed. {title}",
+                        role="unit-test",
+                        severity="Medium",
+                        remarks=f"Ran with {framework} — assertion failed.",
+                        root_cause=(detail[:600] or "A test assertion did not hold."),
+                        suggested_fix="Review the failing assertion: fix the source behavior or "
+                        "correct the test's expectation.",
+                    )
+                )
             else:  # BLOCKED
-                verdicts.append(Verdict(
-                    test_id=tid, status="BLOCKED",
-                    reasoning=f"Could not execute the {framework} test (setup/import/collection error).",
-                    role="unit-test", severity="None",
-                    remarks="Execution blocked — see details.",
-                    root_cause=(detail[:600] or "The test could not be collected or run."),
-                    suggested_fix="Ensure the project's dependencies install and the test's "
-                                  "imports resolve, then re-run."))
+                verdicts.append(
+                    Verdict(
+                        test_id=tid,
+                        status="BLOCKED",
+                        reasoning=f"Could not execute the {framework} test (setup/import/collection error).",
+                        role="unit-test",
+                        severity="None",
+                        remarks="Execution blocked — see details.",
+                        root_cause=(
+                            detail[:600] or "The test could not be collected or run."
+                        ),
+                        suggested_fix="Ensure the project's dependencies install and the test's "
+                        "imports resolve, then re-run.",
+                    )
+                )
         return cases, results, verdicts
 
 
@@ -342,8 +488,9 @@ class ExistingTestRunner:
             shutil.rmtree(workdir, ignore_errors=True)
 
     # ------------------------------------------------------------------ python
-    def _run_python(self, repo_dir: str,
-                    progress: Callable[[str], None]) -> Dict[str, Dict[str, str]]:
+    def _run_python(
+        self, repo_dir: str, progress: Callable[[str], None]
+    ) -> Dict[str, Dict[str, str]]:
         venv = os.path.join(repo_dir, ".qa_venv")
         rc, out = _sh([sys.executable, "-m", "venv", venv], timeout=180)
         py = os.path.join(venv, "bin", "python")
@@ -353,46 +500,115 @@ class ExistingTestRunner:
             progress("[repo-tests] venv creation failed; python tests blocked")
             return {}
         progress("[repo-tests] Installing dependencies + pytest in an isolated venv…")
-        _sh([py, "-m", "pip", "install", "--disable-pip-version-check", "-q", "-U", "pip"],
-            timeout=180, cwd=repo_dir)
+        _sh(
+            [
+                py,
+                "-m",
+                "pip",
+                "install",
+                "--disable-pip-version-check",
+                "-q",
+                "-U",
+                "pip",
+            ],
+            timeout=180,
+            cwd=repo_dir,
+        )
         req = os.path.join(repo_dir, "requirements.txt")
         if os.path.exists(req):
-            _sh([py, "-m", "pip", "install", "--disable-pip-version-check", "-q", "-r", req],
-                timeout=INSTALL_TIMEOUT, cwd=repo_dir)
-        elif any(os.path.exists(os.path.join(repo_dir, f))
-                 for f in ("pyproject.toml", "setup.py", "setup.cfg")):
-            _sh([py, "-m", "pip", "install", "--disable-pip-version-check", "-q", "-e", "."],
-                timeout=INSTALL_TIMEOUT, cwd=repo_dir)
-        _sh([py, "-m", "pip", "install", "--disable-pip-version-check", "-q", "pytest"],
-            timeout=180, cwd=repo_dir)
+            _sh(
+                [
+                    py,
+                    "-m",
+                    "pip",
+                    "install",
+                    "--disable-pip-version-check",
+                    "-q",
+                    "-r",
+                    req,
+                ],
+                timeout=INSTALL_TIMEOUT,
+                cwd=repo_dir,
+            )
+        elif any(
+            os.path.exists(os.path.join(repo_dir, f))
+            for f in ("pyproject.toml", "setup.py", "setup.cfg")
+        ):
+            _sh(
+                [
+                    py,
+                    "-m",
+                    "pip",
+                    "install",
+                    "--disable-pip-version-check",
+                    "-q",
+                    "-e",
+                    ".",
+                ],
+                timeout=INSTALL_TIMEOUT,
+                cwd=repo_dir,
+            )
+        _sh(
+            [py, "-m", "pip", "install", "--disable-pip-version-check", "-q", "pytest"],
+            timeout=180,
+            cwd=repo_dir,
+        )
         progress("[repo-tests] Running the repository's pytest suite…")
         junit = os.path.join(repo_dir, ".qa_existing_junit.xml")
         env = dict(os.environ)
         env["PYTHONPATH"] = repo_dir + os.pathsep + env.get("PYTHONPATH", "")
-        _sh([py, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-             f"--junitxml={junit}", f"--ignore={_TESTS_DIRNAME}"],
-            timeout=RUN_TIMEOUT, cwd=repo_dir, env=env)
+        _sh(
+            [
+                py,
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                f"--junitxml={junit}",
+                f"--ignore={_TESTS_DIRNAME}",
+            ],
+            timeout=RUN_TIMEOUT,
+            cwd=repo_dir,
+            env=env,
+        )
         return _parse_junit_named(junit)
 
     # -------------------------------------------------------------------- node
-    def _run_node(self, repo_dir: str,
-                  progress: Callable[[str], None]) -> Dict[str, Dict[str, str]]:
+    def _run_node(
+        self, repo_dir: str, progress: Callable[[str], None]
+    ) -> Dict[str, Dict[str, str]]:
         if not (shutil.which("node") and shutil.which("npm")):
             progress("[repo-tests] node/npm not installed; JS tests not executed")
             return {}
         if os.path.exists(os.path.join(repo_dir, "package.json")):
             progress("[repo-tests] Installing npm dependencies…")
-            _sh(["npm", "install", "--no-audit", "--no-fund"],
-                timeout=INSTALL_TIMEOUT, cwd=repo_dir)
+            _sh(
+                ["npm", "install", "--no-audit", "--no-fund"],
+                timeout=INSTALL_TIMEOUT,
+                cwd=repo_dir,
+            )
         progress("[repo-tests] Running the repository's Jest suite…")
         report = os.path.join(repo_dir, ".qa_existing_jest.json")
-        _sh(["npx", "--yes", "jest", "--runInBand", "--ci", "--json",
-             f"--outputFile={report}"], timeout=RUN_TIMEOUT, cwd=repo_dir)
+        _sh(
+            [
+                "npx",
+                "--yes",
+                "jest",
+                "--runInBand",
+                "--ci",
+                "--json",
+                f"--outputFile={report}",
+            ],
+            timeout=RUN_TIMEOUT,
+            cwd=repo_dir,
+        )
         return _parse_jest_named(report)
 
     # ---------------------------------------------------------------- records
     def _records(
-        self, outcomes: Dict[str, Dict[str, str]],
+        self,
+        outcomes: Dict[str, Dict[str, str]],
     ) -> Tuple[List[TestCase], List[ExecutionResult], List[Verdict]]:
         cases: List[TestCase] = []
         results: List[ExecutionResult] = []
@@ -404,47 +620,82 @@ class ExistingTestRunner:
             status = oc.get("status", "BLOCKED")
             detail = (oc.get("detail", "") or "").strip()
             ok = status == "PASS"
-            cases.append(TestCase(
-                id=tid,
-                module=f"Repo Tests: {module}",
-                priority="Medium",
-                scenario=name,
-                role="unit-test",
-                description=f"Existing project unit test: {name}",
-                preconditions="The repository's own test suite (run as-is).",
-                acceptance_criteria=["The test passes when the project's test runner executes it."],
-                test_type="Unit Test (existing)",
-                test_data={},
-                steps=[],
-                expected_result="The existing unit test passes.",
-            ))
-            results.append(ExecutionResult(
-                test_id=tid,
-                actual_result=(f"{status} — existing test executed."
-                               + (f"\n\n{detail}" if detail else "")),
-                role="unit-test",
-                step_results=[StepResult(action="run", target=name, ok=ok,
-                                         detail=(f"{status}" + (f"\n{detail}" if detail else ""))[:1500])],
-                error=None if ok else (detail[:800] or status)))
+            cases.append(
+                TestCase(
+                    id=tid,
+                    module=f"Repo Tests: {module}",
+                    priority="Medium",
+                    scenario=name,
+                    role="unit-test",
+                    description=f"Existing project unit test: {name}",
+                    preconditions="The repository's own test suite (run as-is).",
+                    acceptance_criteria=[
+                        "The test passes when the project's test runner executes it."
+                    ],
+                    test_type="Unit Test (existing)",
+                    test_data={},
+                    steps=[],
+                    expected_result="The existing unit test passes.",
+                )
+            )
+            results.append(
+                ExecutionResult(
+                    test_id=tid,
+                    actual_result=(
+                        f"{status} — existing test executed."
+                        + (f"\n\n{detail}" if detail else "")
+                    ),
+                    role="unit-test",
+                    step_results=[
+                        StepResult(
+                            action="run",
+                            target=name,
+                            ok=ok,
+                            detail=(f"{status}" + (f"\n{detail}" if detail else ""))[
+                                :1500
+                            ],
+                        )
+                    ],
+                    error=None if ok else (detail[:800] or status),
+                )
+            )
             if status == "PASS":
-                verdicts.append(Verdict(test_id=tid, status="PASS",
-                    reasoning=f"The existing test '{name}' passed.",
-                    role="unit-test", severity="None",
-                    remarks="Existing repository test — passed."))
+                verdicts.append(
+                    Verdict(
+                        test_id=tid,
+                        status="PASS",
+                        reasoning=f"The existing test '{name}' passed.",
+                        role="unit-test",
+                        severity="None",
+                        remarks="Existing repository test — passed.",
+                    )
+                )
             elif status == "FAIL":
-                verdicts.append(Verdict(test_id=tid, status="FAIL",
-                    reasoning=f"The existing test '{name}' failed.",
-                    role="unit-test", severity="Medium",
-                    remarks="Existing repository test — failed.",
-                    root_cause=(detail[:600] or "A test assertion did not hold."),
-                    suggested_fix="Investigate the failing assertion in the project's own test."))
+                verdicts.append(
+                    Verdict(
+                        test_id=tid,
+                        status="FAIL",
+                        reasoning=f"The existing test '{name}' failed.",
+                        role="unit-test",
+                        severity="Medium",
+                        remarks="Existing repository test — failed.",
+                        root_cause=(detail[:600] or "A test assertion did not hold."),
+                        suggested_fix="Investigate the failing assertion in the project's own test.",
+                    )
+                )
             else:
-                verdicts.append(Verdict(test_id=tid, status="BLOCKED",
-                    reasoning=f"The existing test '{name}' could not be executed.",
-                    role="unit-test", severity="None",
-                    remarks="Existing repository test — blocked.",
-                    root_cause=(detail[:600] or "Setup/import/collection error."),
-                    suggested_fix="Ensure dependencies install and imports resolve, then re-run."))
+                verdicts.append(
+                    Verdict(
+                        test_id=tid,
+                        status="BLOCKED",
+                        reasoning=f"The existing test '{name}' could not be executed.",
+                        role="unit-test",
+                        severity="None",
+                        remarks="Existing repository test — blocked.",
+                        root_cause=(detail[:600] or "Setup/import/collection error."),
+                        suggested_fix="Ensure dependencies install and imports resolve, then re-run.",
+                    )
+                )
         return cases, results, verdicts
 
 
@@ -454,22 +705,36 @@ def _lang_of(suite: Dict[str, Any]) -> str:
     path = str(suite.get("file", "") or "").lower()
     if path.endswith(".py") or any(k in fw for k in _PY_FRAMEWORKS):
         return "py"
-    if path.endswith((".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")) or any(k in fw for k in _JS_FRAMEWORKS):
+    if path.endswith((".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")) or any(
+        k in fw for k in _JS_FRAMEWORKS
+    ):
         return "js"
     return "other"
 
 
-def _sh(cmd: List[str], timeout: int, cwd: Optional[str] = None,
-        env: Optional[Dict[str, str]] = None) -> Tuple[int, str]:
+def _sh(
+    cmd: List[str],
+    timeout: int,
+    cwd: Optional[str] = None,
+    env: Optional[Dict[str, str]] = None,
+) -> Tuple[int, str]:
     """Run a command, capturing combined output; never raises."""
     try:
         proc = subprocess.run(
-            cmd, cwd=cwd, env=env, timeout=timeout,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            cmd,
+            cwd=cwd,
+            env=env,
+            timeout=timeout,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
         )
         return proc.returncode, proc.stdout or ""
     except subprocess.TimeoutExpired as exc:
-        return 124, f"timed out after {timeout}s\n{(exc.output or '') if isinstance(exc.output, str) else ''}"
+        return (
+            124,
+            f"timed out after {timeout}s\n{(exc.output or '') if isinstance(exc.output, str) else ''}",
+        )
     except FileNotFoundError as exc:
         return 127, str(exc)
     except Exception as exc:  # noqa: BLE001
@@ -540,8 +805,10 @@ def _parse_junit(path: str, stem_to_tid: Dict[str, str]) -> Dict[str, Dict[str, 
         if msg:
             msgs = msgs + [msg]
         agg[tid] = (new_status, msgs)
-    return {tid: {"status": st or "BLOCKED", "detail": "\n".join(ms).strip()}
-            for tid, (st, ms) in agg.items()}
+    return {
+        tid: {"status": st or "BLOCKED", "detail": "\n".join(ms).strip()}
+        for tid, (st, ms) in agg.items()
+    }
 
 
 def _node_text(el: ET.Element) -> str:
@@ -592,6 +859,7 @@ def _parse_jest_named(path: str) -> Dict[str, Dict[str, str]]:
         return {}
     try:
         import json as _json
+
         with open(path, encoding="utf-8") as fh:
             data = _json.load(fh)
     except Exception:  # noqa: BLE001
@@ -601,9 +869,12 @@ def _parse_jest_named(path: str) -> Dict[str, Dict[str, str]]:
         file_name = os.path.basename(str(tr.get("name", "") or "")) or "tests"
         assertions = tr.get("assertionResults", []) or []
         if not assertions and tr.get("status") == "failed":
-            out[file_name] = {"status": "BLOCKED",
-                              "detail": str(tr.get("message", "") or "")[:600],
-                              "name": file_name, "module": file_name}
+            out[file_name] = {
+                "status": "BLOCKED",
+                "detail": str(tr.get("message", "") or "")[:600],
+                "name": file_name,
+                "module": file_name,
+            }
             continue
         for a in assertions:
             title = a.get("fullName") or a.get("title") or "test"
@@ -615,7 +886,12 @@ def _parse_jest_named(path: str) -> Dict[str, Dict[str, str]]:
                 status, msg = "FAIL", "\n".join(a.get("failureMessages", []) or [])
             else:
                 status, msg = "BLOCKED", str(st)
-            out[key] = {"status": status, "detail": msg, "name": title, "module": file_name}
+            out[key] = {
+                "status": status,
+                "detail": msg,
+                "name": title,
+                "module": file_name,
+            }
     return out
 
 
@@ -624,6 +900,7 @@ def _parse_jest(path: str, file_to_tid: Dict[str, str]) -> Dict[str, Dict[str, s
         return {}
     try:
         import json
+
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
     except Exception:  # noqa: BLE001
@@ -655,5 +932,7 @@ def _parse_jest(path: str, file_to_tid: Dict[str, str]) -> Dict[str, Dict[str, s
             if msg:
                 msgs = msgs + [msg]
             agg[tid] = (new_status, msgs)
-    return {tid: {"status": st or "BLOCKED", "detail": "\n".join(ms).strip()}
-            for tid, (st, ms) in agg.items()}
+    return {
+        tid: {"status": st or "BLOCKED", "detail": "\n".join(ms).strip()}
+        for tid, (st, ms) in agg.items()
+    }

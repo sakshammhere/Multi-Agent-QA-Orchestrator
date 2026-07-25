@@ -19,7 +19,9 @@ class ResultCaptureAgent:
         self.log_dir = log_dir
         os.makedirs(self.log_dir, exist_ok=True)
 
-    def capture(self, results: List[ExecutionResult], role: Optional[str] = None) -> str:
+    def capture(
+        self, results: List[ExecutionResult], role: Optional[str] = None
+    ) -> str:
         safe_role = (role or "default").replace("/", "_").replace(" ", "_")
         path = os.path.join(self.log_dir, f"execution_log_{safe_role}.json")
         with open(path, "w", encoding="utf-8") as fh:

@@ -40,10 +40,16 @@ def _save(data: Dict[str, Any]) -> None:
         json.dump(data, fh, indent=2)
 
 
-def create(job_id: str, owner_id: Optional[str], owner_token: Optional[str],
-           formats: List[str], has_screenshots: bool = False,
-           expires_in_days: Optional[int] = None,
-           passed: Optional[int] = None, total: Optional[int] = None) -> str:
+def create(
+    job_id: str,
+    owner_id: Optional[str],
+    owner_token: Optional[str],
+    formats: List[str],
+    has_screenshots: bool = False,
+    expires_in_days: Optional[int] = None,
+    passed: Optional[int] = None,
+    total: Optional[int] = None,
+) -> str:
     """Mint a share token for a run and return it."""
     token = secrets.token_urlsafe(16)
     expires = time.time() + expires_in_days * 86400 if expires_in_days else None
@@ -55,7 +61,7 @@ def create(job_id: str, owner_id: Optional[str], owner_token: Optional[str],
             "owner_token": owner_token,  # used only to proxy private storage
             "formats": formats,
             "has_screenshots": has_screenshots,
-            "passed": passed,            # for the public status badge
+            "passed": passed,  # for the public status badge
             "total": total,
             "created_at": time.time(),
             "expires": expires,
@@ -93,6 +99,8 @@ def find_for_job(job_id: str) -> Optional[str]:
         data = _load()
     now = time.time()
     for tok, rec in data.items():
-        if rec.get("job_id") == job_id and not (rec.get("expires") and now > rec["expires"]):
+        if rec.get("job_id") == job_id and not (
+            rec.get("expires") and now > rec["expires"]
+        ):
             return tok
     return None

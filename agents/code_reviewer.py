@@ -19,10 +19,15 @@ from utils.schemas import ExecutionResult, StepResult, TestCase, Verdict
 MAX_FILES = int(os.environ.get("GITHUB_REVIEW_MAX_FILES", "40"))
 MAX_FILE_BYTES = int(os.environ.get("GITHUB_REVIEW_MAX_FILE_BYTES", "40000"))
 MAX_BATCHES = int(os.environ.get("GITHUB_REVIEW_MAX_BATCHES", "12"))
-_CHAR_BUDGET = 12000          # per-batch character budget sent to the model
+_CHAR_BUDGET = 12000  # per-batch character budget sent to the model
 _PER_FILE_CHARS = 8000
 
-_SEV_TO_PRIORITY = {"Critical": "High", "High": "High", "Medium": "Medium", "Low": "Low"}
+_SEV_TO_PRIORITY = {
+    "Critical": "High",
+    "High": "High",
+    "Medium": "Medium",
+    "Low": "Low",
+}
 
 REVIEW_SYSTEM = (
     "You are a senior software engineer doing a rigorous code review. You are given "
@@ -48,41 +53,57 @@ class CodeReviewAgent:
         progress: Optional[Callable[[str], None]] = None,
     ) -> Tuple[List[TestCase], List[ExecutionResult], List[Verdict]]:
         progress = progress or (lambda _msg: None)
-        listing = list_source_files(url, token=token, max_files=MAX_FILES, max_bytes=MAX_FILE_BYTES)
+        listing = list_source_files(
+            url, token=token, max_files=MAX_FILES, max_bytes=MAX_FILE_BYTES
+        )
         owner, repo = listing["owner"], listing["repo"]
         files = listing["files"]
         repo_label = f"{owner}/{repo}"
-        progress(f"[2/3] Code review: analyzing {len(files)} of {listing['total']} source files in {repo_label}")
+        progress(
+            f"[2/3] Code review: analyzing {len(files)} of {listing['total']} source files in {repo_label}"
+        )
 
         if not files:
-            return self._empty(repo_label, "No reviewable source files were found in this repository.")
+            return self._empty(
+                repo_label, "No reviewable source files were found in this repository."
+            )
 
         findings: List[Dict[str, Any]] = []
         reviewed_paths: List[str] = []
         for i, batch in enumerate(self._batches(owner, repo, files, token), start=1):
             if i > MAX_BATCHES:
-                progress(f"[2/3] Reached batch cap ({MAX_BATCHES}); stopping for cost control")
+                progress(
+                    f"[2/3] Reached batch cap ({MAX_BATCHES}); stopping for cost control"
+                )
                 break
             progress(f"[2/3] Reviewing batch {i} ({len(batch)} file(s))")
             reviewed_paths.extend(b["path"] for b in batch)
             findings.extend(self._review_batch(batch))
 
         if not reviewed_paths:
-            return self._empty(repo_label, "No reviewable source files were found in this repository.")
+            return self._empty(
+                repo_label, "No reviewable source files were found in this repository."
+            )
 
-        clean = len(reviewed_paths) - len({self._match_path(f.get("file", ""), reviewed_paths)
-                                           for f in findings})
-        progress(f"[3/3] Code review complete — {len(findings)} finding(s) across "
-                 f"{len(reviewed_paths)} file(s); {max(clean, 0)} file(s) clean")
+        clean = len(reviewed_paths) - len(
+            {self._match_path(f.get("file", ""), reviewed_paths) for f in findings}
+        )
+        progress(
+            f"[3/3] Code review complete — {len(findings)} finding(s) across "
+            f"{len(reviewed_paths)} file(s); {max(clean, 0)} file(s) clean"
+        )
         return self._to_records(findings, reviewed_paths, repo_label)
 
     # ------------------------------------------------------------------ batching
-    def _batches(self, owner: str, repo: str, files: List[Dict[str, Any]],
-                 token: Optional[str]):
+    def _batches(
+        self, owner: str, repo: str, files: List[Dict[str, Any]], token: Optional[str]
+    ):
         batch: List[Dict[str, str]] = []
         size = 0
         for f in files:
-            text = get_file_text(owner, repo, f["path"], token=token, max_chars=_PER_FILE_CHARS)
+            text = get_file_text(
+                owner, repo, f["path"], token=token, max_chars=_PER_FILE_CHARS
+            )
             entry = {"path": f["path"], "text": text}
             if batch and size + len(text) > _CHAR_BUDGET:
                 yield batch
@@ -93,7 +114,9 @@ class CodeReviewAgent:
             yield batch
 
     def _review_batch(self, batch: List[Dict[str, str]]) -> List[Dict[str, Any]]:
-        blob = "\n\n".join(f"### FILE: {b['path']}\n```\n{b['text']}\n```" for b in batch)
+        blob = "\n\n".join(
+            f"### FILE: {b['path']}\n```\n{b['text']}\n```" for b in batch
+        )
         try:
             data = self.llm.complete(
                 system=REVIEW_SYSTEM,
@@ -129,8 +152,9 @@ class CodeReviewAgent:
                 return p
         return "(repository)"
 
-    def _to_records(self, findings: List[Dict[str, Any]], reviewed_paths: List[str],
-                    repo_label: str):
+    def _to_records(
+        self, findings: List[Dict[str, Any]], reviewed_paths: List[str], repo_label: str
+    ):
         # Group findings by the file they belong to.
         by_file: Dict[str, List[Dict[str, Any]]] = {}
         for f in findings:
@@ -150,24 +174,47 @@ class CodeReviewAgent:
             tid = f"CR-{i:03d}"
             file_findings = by_file.get(path, [])
             if not file_findings:
-                cases.append(TestCase(
-                    id=tid, module="Code Review", priority="Low",
-                    scenario=f"Code review: {path}", role="code-review",
-                    description="No issues found in this file.", preconditions=path,
-                    acceptance_criteria=["No bugs, security, or quality issues"],
-                    test_type="Code Review", test_data={}, steps=[],
-                    expected_result="No issues.",
-                ))
-                results.append(ExecutionResult(
-                    test_id=tid, actual_result="Reviewed — clean, no issues found.",
-                    role="code-review",
-                    step_results=[StepResult(action="review", target=path, ok=True,
-                                             detail="No issues found.")],
-                ))
-                verdicts.append(Verdict(
-                    test_id=tid, status="PASS", reasoning="No issues found.",
-                    role="code-review", severity="None", remarks="Clean.",
-                ))
+                cases.append(
+                    TestCase(
+                        id=tid,
+                        module="Code Review",
+                        priority="Low",
+                        scenario=f"Code review: {path}",
+                        role="code-review",
+                        description="No issues found in this file.",
+                        preconditions=path,
+                        acceptance_criteria=["No bugs, security, or quality issues"],
+                        test_type="Code Review",
+                        test_data={},
+                        steps=[],
+                        expected_result="No issues.",
+                    )
+                )
+                results.append(
+                    ExecutionResult(
+                        test_id=tid,
+                        actual_result="Reviewed — clean, no issues found.",
+                        role="code-review",
+                        step_results=[
+                            StepResult(
+                                action="review",
+                                target=path,
+                                ok=True,
+                                detail="No issues found.",
+                            )
+                        ],
+                    )
+                )
+                verdicts.append(
+                    Verdict(
+                        test_id=tid,
+                        status="PASS",
+                        reasoning="No issues found.",
+                        role="code-review",
+                        severity="None",
+                        remarks="Clean.",
+                    )
+                )
                 continue
 
             # File has findings → FAIL, worst severity wins, each finding a step.
@@ -187,40 +234,73 @@ class CodeReviewAgent:
                 detail = str(f.get("detail", ""))
                 rec = str(f.get("recommendation", ""))
                 loc = f"{path}:{line}" if line else path
-                steps.append(StepResult(action=cat, target=loc, ok=False,
-                                        detail=f"[{sev}] {title} — {detail}"))
+                steps.append(
+                    StepResult(
+                        action=cat,
+                        target=loc,
+                        ok=False,
+                        detail=f"[{sev}] {title} — {detail}",
+                    )
+                )
                 lines.append(f"[{sev}] {cat}: {title} ({loc})")
                 if rec:
                     recs.append(f"{title}: {rec}")
 
-            cases.append(TestCase(
-                id=tid, module="Code Review", priority=_SEV_TO_PRIORITY.get(worst, "Medium"),
-                scenario=f"Code review: {path}", role="code-review",
-                description=f"{len(file_findings)} issue(s) found in {path}.",
-                preconditions=path, acceptance_criteria=recs or ["Address the issues listed"],
-                test_type="Code Review", test_data={}, steps=[],
-                expected_result="No bugs, security, or quality issues in this file.",
-            ))
-            results.append(ExecutionResult(
-                test_id=tid,
-                actual_result=f"{len(file_findings)} issue(s): " + "; ".join(lines),
-                role="code-review", step_results=steps,
-            ))
-            verdicts.append(Verdict(
-                test_id=tid, status="FAIL",
-                reasoning="; ".join(lines), role="code-review",
-                severity=worst, remarks=" | ".join(recs) if recs else "See details.",
-            ))
+            cases.append(
+                TestCase(
+                    id=tid,
+                    module="Code Review",
+                    priority=_SEV_TO_PRIORITY.get(worst, "Medium"),
+                    scenario=f"Code review: {path}",
+                    role="code-review",
+                    description=f"{len(file_findings)} issue(s) found in {path}.",
+                    preconditions=path,
+                    acceptance_criteria=recs or ["Address the issues listed"],
+                    test_type="Code Review",
+                    test_data={},
+                    steps=[],
+                    expected_result="No bugs, security, or quality issues in this file.",
+                )
+            )
+            results.append(
+                ExecutionResult(
+                    test_id=tid,
+                    actual_result=f"{len(file_findings)} issue(s): " + "; ".join(lines),
+                    role="code-review",
+                    step_results=steps,
+                )
+            )
+            verdicts.append(
+                Verdict(
+                    test_id=tid,
+                    status="FAIL",
+                    reasoning="; ".join(lines),
+                    role="code-review",
+                    severity=worst,
+                    remarks=" | ".join(recs) if recs else "See details.",
+                )
+            )
         return cases, results, verdicts
 
     def _empty(self, repo_label: str, message: str):
         tid = "CR-000"
         case = TestCase(
-            id=tid, module="Code Review", priority="Low",
-            scenario=f"Code review of {repo_label}", role="code-review",
-            description=message, test_type="Code Review", expected_result="No issues.",
+            id=tid,
+            module="Code Review",
+            priority="Low",
+            scenario=f"Code review of {repo_label}",
+            role="code-review",
+            description=message,
+            test_type="Code Review",
+            expected_result="No issues.",
         )
         result = ExecutionResult(test_id=tid, actual_result=message, role="code-review")
-        verdict = Verdict(test_id=tid, status="PASS", reasoning=message,
-                          role="code-review", severity="None", remarks="")
+        verdict = Verdict(
+            test_id=tid,
+            status="PASS",
+            reasoning=message,
+            role="code-review",
+            severity="None",
+            remarks="",
+        )
         return [case], [result], [verdict]

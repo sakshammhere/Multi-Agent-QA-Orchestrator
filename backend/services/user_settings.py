@@ -30,28 +30,28 @@ _FILE = os.environ.get(
 
 # ----------------------------------------------------------------- provider config
 PROVIDER_BASE_URLS: Dict[str, str] = {
-    "openai":  "",
-    "groq":    "https://api.groq.com/openai/v1",
-    "gemini":  "https://generativelanguage.googleapis.com/v1beta/openai",
+    "openai": "",
+    "groq": "https://api.groq.com/openai/v1",
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
 }
 
 PROVIDER_MODELS: Dict[str, list] = {
     "openai": [
-        ("gpt-4o-mini",   "GPT-4o Mini (fast, cheap)"),
-        ("gpt-4o",        "GPT-4o"),
-        ("gpt-4-turbo",   "GPT-4 Turbo"),
+        ("gpt-4o-mini", "GPT-4o Mini (fast, cheap)"),
+        ("gpt-4o", "GPT-4o"),
+        ("gpt-4-turbo", "GPT-4 Turbo"),
         ("gpt-3.5-turbo", "GPT-3.5 Turbo"),
     ],
     "groq": [
         ("llama-3.3-70b-versatile", "Llama 3.3 70B (recommended)"),
         ("llama-3.1-70b-versatile", "Llama 3.1 70B"),
-        ("mixtral-8x7b-32768",      "Mixtral 8x7B"),
-        ("gemma2-9b-it",            "Gemma 2 9B"),
+        ("mixtral-8x7b-32768", "Mixtral 8x7B"),
+        ("gemma2-9b-it", "Gemma 2 9B"),
     ],
     "gemini": [
         ("gemini-2.0-flash", "Gemini 2.0 Flash (recommended)"),
         ("gemini-1.5-flash", "Gemini 1.5 Flash"),
-        ("gemini-1.5-pro",   "Gemini 1.5 Pro"),
+        ("gemini-1.5-pro", "Gemini 1.5 Pro"),
     ],
 }
 
@@ -133,9 +133,14 @@ def get_openai_base_url(user_token: Optional[str], uid: Optional[str]) -> Option
     return None
 
 
-def set_openai_key(user_token: Optional[str], uid: Optional[str], key: str,
-                   base_url: str = "", provider: str = "openai",
-                   model: str = "") -> bool:
+def set_openai_key(
+    user_token: Optional[str],
+    uid: Optional[str],
+    key: str,
+    base_url: str = "",
+    provider: str = "openai",
+    model: str = "",
+) -> bool:
     """Encrypt and store the user's API key, provider, and model."""
 
     key = (key or "").strip()
@@ -174,13 +179,16 @@ def clear_openai_key(user_token: Optional[str], uid: Optional[str]) -> bool:
         return False
     if user_token and sb.configured():
         try:
-            sb.upsert_user_settings(user_token, {
-                "user_id": uid,
-                "openai_key_enc": "",
-                "openai_base_url_enc": "",
-                "llm_provider": "openai",
-                "llm_model": "",
-            })
+            sb.upsert_user_settings(
+                user_token,
+                {
+                    "user_id": uid,
+                    "openai_key_enc": "",
+                    "openai_base_url_enc": "",
+                    "llm_provider": "openai",
+                    "llm_model": "",
+                },
+            )
         except Exception as exc:  # noqa: BLE001
             print(f"[settings] supabase clear failed: {exc}")
     data = _load_file()

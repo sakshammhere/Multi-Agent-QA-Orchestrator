@@ -37,7 +37,7 @@ class DocumentType(str, Enum):
     """Classification produced by the document parser / intake agent."""
 
     TEST_CASES = "test_cases"  # a finished test-case document -> run directly
-    TEST_PLAN = "test_plan"    # requirements/prose -> generate cases from it
+    TEST_PLAN = "test_plan"  # requirements/prose -> generate cases from it
     UNKNOWN = "unknown"
 
 
@@ -46,7 +46,7 @@ class Environment:
     """A named target environment/role. Provided by the user via the web UI."""
 
     name: str
-    role: str = "user"          # e.g. dev, admin, super_admin
+    role: str = "user"  # e.g. dev, admin, super_admin
     base_url: str = ""
     username: str = ""
     password: str = ""
@@ -61,8 +61,10 @@ class Scenario:
     description: str
     priority: str = "Medium"
     role: Optional[str] = None
-    module: str = "General"       # the functionality this scenario belongs to
-    category: str = "Functional"  # angle tested: Functional|Negative|Edge|Boundary|Validation|Security|Permissions
+    module: str = "General"  # the functionality this scenario belongs to
+    category: str = (
+        "Functional"  # angle tested: Functional|Negative|Edge|Boundary|Validation|Security|Permissions
+    )
 
 
 @dataclass
@@ -118,12 +120,14 @@ class ExecutionResult:
     actual_result: str
     role: Optional[str] = None
     step_results: List[StepResult] = field(default_factory=list)
-    screenshot: Optional[str] = None       # display name only, e.g. "TC-001.png"
-    screenshot_b64: Optional[str] = None   # PNG bytes (base64) - never written loose to disk
+    screenshot: Optional[str] = None  # display name only, e.g. "TC-001.png"
+    screenshot_b64: Optional[str] = (
+        None  # PNG bytes (base64) - never written loose to disk
+    )
     error: Optional[str] = None
     # Structured evidence captured live in the browser (for the in-app viewer).
-    console_logs: List[str] = field(default_factory=list)   # console/page errors
-    network_logs: List[str] = field(default_factory=list)   # failed / 4xx-5xx requests
+    console_logs: List[str] = field(default_factory=list)  # console/page errors
+    network_logs: List[str] = field(default_factory=list)  # failed / 4xx-5xx requests
 
 
 @dataclass
@@ -131,10 +135,10 @@ class Verdict:
     """PASS/FAIL/BLOCKED judgement. Produced by Agent 5 (Bug Analyzer, LLM-as-judge)."""
 
     test_id: str
-    status: str                 # PASS | FAIL | BLOCKED
+    status: str  # PASS | FAIL | BLOCKED
     reasoning: str
     role: Optional[str] = None
-    severity: str = "None"      # Critical | High | Medium | Low | None
+    severity: str = "None"  # Critical | High | Medium | Low | None
     remarks: str = ""
     # Failure triage (only populated for FAIL / BLOCKED): a plain-language root
     # cause and a concrete, actionable suggested fix. Empty for passing tests.

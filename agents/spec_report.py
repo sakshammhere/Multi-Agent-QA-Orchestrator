@@ -21,23 +21,45 @@ SUPPORTED_FORMATS = ("xlsx", "csv", "json", "html")
 # Column order/names mirror a professional functional test-case suite so the
 # export is drop-in familiar (and ready to fill in during execution).
 COLUMNS = [
-    "Test Case ID", "Module", "Test Scenario", "Pre-Conditions", "Test Steps",
-    "Test Data", "Expected Result", "Priority", "Type", "Actual Result", "Status",
+    "Test Case ID",
+    "Module",
+    "Test Scenario",
+    "Pre-Conditions",
+    "Test Steps",
+    "Test Data",
+    "Expected Result",
+    "Priority",
+    "Type",
+    "Actual Result",
+    "Status",
 ]
 
 # Dropdown option lists (Excel data validation), matching the designed taxonomy.
 TYPE_OPTIONS = [
-    "Functional", "Positive", "Negative", "Boundary", "UI",
-    "Non-functional", "Security", "Authorization", "Smoke",
+    "Functional",
+    "Positive",
+    "Negative",
+    "Boundary",
+    "UI",
+    "Non-functional",
+    "Security",
+    "Authorization",
+    "Smoke",
 ]
 PRIORITY_OPTIONS = ["High", "Medium", "Low"]
 STATUS_OPTIONS = ["Not Executed", "Pass", "Fail", "Blocked", "In Progress"]
 
 BRAND = "6366F1"
 CATEGORY_HEX = {
-    "Functional": "6366F1", "Positive": "16A34A", "Negative": "DC2626",
-    "Boundary": "F59E0B", "Edge": "F59E0B", "UI": "0891B2",
-    "Non-functional": "0EA5E9", "Security": "B91C1C", "Authorization": "7C3AED",
+    "Functional": "6366F1",
+    "Positive": "16A34A",
+    "Negative": "DC2626",
+    "Boundary": "F59E0B",
+    "Edge": "F59E0B",
+    "UI": "0891B2",
+    "Non-functional": "0EA5E9",
+    "Security": "B91C1C",
+    "Authorization": "7C3AED",
     "Smoke": "9333EA",
 }
 
@@ -79,8 +101,9 @@ class SpecReportWriter:
         return written
 
     # ------------------------------------------------------------------ writers
-    def _write(self, df, rows: List[Dict[str, Any]], stem: str, fmt: str,
-               meta: Dict[str, Any]) -> str:
+    def _write(
+        self, df, rows: List[Dict[str, Any]], stem: str, fmt: str, meta: Dict[str, Any]
+    ) -> str:
         path = f"{stem}.{fmt}"
         if fmt == "xlsx":
             self._write_xlsx(df, rows, path, meta)
@@ -95,8 +118,9 @@ class SpecReportWriter:
             raise ValueError(f"Unsupported format: {fmt}")
         return path
 
-    def _write_xlsx(self, df, rows: List[Dict[str, Any]], path: str,
-                    meta: Dict[str, Any]) -> None:
+    def _write_xlsx(
+        self, df, rows: List[Dict[str, Any]], path: str, meta: Dict[str, Any]
+    ) -> None:
         import pandas as pd
         from openpyxl.styles import Alignment, Font, PatternFill
         from openpyxl.utils import get_column_letter
@@ -115,19 +139,33 @@ class SpecReportWriter:
             ws.freeze_panes = "A2"
             ws.auto_filter.ref = f"A1:{get_column_letter(len(COLUMNS))}1"
             widths = {
-                "Test Case ID": 14, "Module": 24, "Test Scenario": 46,
-                "Pre-Conditions": 30, "Test Steps": 52, "Test Data": 28,
-                "Expected Result": 44, "Priority": 11, "Type": 15,
-                "Actual Result": 26, "Status": 14,
+                "Test Case ID": 14,
+                "Module": 24,
+                "Test Scenario": 46,
+                "Pre-Conditions": 30,
+                "Test Steps": 52,
+                "Test Data": 28,
+                "Expected Result": 44,
+                "Priority": 11,
+                "Type": 15,
+                "Actual Result": 26,
+                "Status": 14,
             }
-            wrap_cols = ("Test Scenario", "Pre-Conditions", "Test Steps",
-                         "Test Data", "Expected Result", "Actual Result")
+            wrap_cols = (
+                "Test Scenario",
+                "Pre-Conditions",
+                "Test Steps",
+                "Test Data",
+                "Expected Result",
+                "Actual Result",
+            )
             for i, name in enumerate(COLUMNS, start=1):
                 ws.column_dimensions[get_column_letter(i)].width = widths.get(name, 20)
             for row in range(2, ws.max_row + 1):
                 for i, name in enumerate(COLUMNS, start=1):
                     ws.cell(row=row, column=i).alignment = Alignment(
-                        vertical="top", wrap_text=name in wrap_cols)
+                        vertical="top", wrap_text=name in wrap_cols
+                    )
             self._add_dropdowns(ws, get_column_letter)
             # Summary sheet.
             self._summary_sheet(writer, rows, meta)
@@ -140,19 +178,23 @@ class SpecReportWriter:
             return
         last = ws.max_row if ws.max_row and ws.max_row > 1 else 2
         specs = {
-            "Type": TYPE_OPTIONS, "Priority": PRIORITY_OPTIONS, "Status": STATUS_OPTIONS,
+            "Type": TYPE_OPTIONS,
+            "Priority": PRIORITY_OPTIONS,
+            "Status": STATUS_OPTIONS,
         }
         for name, options in specs.items():
             if name not in COLUMNS:
                 continue
             col = get_column_letter(COLUMNS.index(name) + 1)
-            dv = DataValidation(type="list", formula1='"%s"' % ",".join(options),
-                                allow_blank=True)
+            dv = DataValidation(
+                type="list", formula1='"%s"' % ",".join(options), allow_blank=True
+            )
             dv.add(f"{col}2:{col}{last}")
             ws.add_data_validation(dv)
 
-    def _summary_sheet(self, writer, rows: List[Dict[str, Any]],
-                       meta: Dict[str, Any]) -> None:
+    def _summary_sheet(
+        self, writer, rows: List[Dict[str, Any]], meta: Dict[str, Any]
+    ) -> None:
         from openpyxl.styles import Font
 
         wb = writer.book
@@ -160,13 +202,25 @@ class SpecReportWriter:
         wb.move_sheet("Summary", -(len(wb.sheetnames) - 1))
         ws.column_dimensions["A"].width = 26
         ws.column_dimensions["B"].width = 16
-        ws.cell(row=1, column=1, value="QA Copilot — Test-Case Design").font = Font(bold=True, size=15)
-        ws.cell(row=2, column=1, value=f"Generated {self._fmt_date(meta.get('generated_at'))}").font = Font(color="64748B")
+        ws.cell(row=1, column=1, value="QA Copilot — Test-Case Design").font = Font(
+            bold=True, size=15
+        )
+        ws.cell(
+            row=2,
+            column=1,
+            value=f"Generated {self._fmt_date(meta.get('generated_at'))}",
+        ).font = Font(color="64748B")
         r = 4
         ws.cell(row=r, column=1, value="Source").font = Font(bold=True, color="64748B")
-        ws.cell(row=r, column=2, value=str(meta.get("source") or "Specification (BRD/FSD/TSD)"))
+        ws.cell(
+            row=r,
+            column=2,
+            value=str(meta.get("source") or "Specification (BRD/FSD/TSD)"),
+        )
         r += 1
-        ws.cell(row=r, column=1, value="Total test cases").font = Font(bold=True, color="64748B")
+        ws.cell(row=r, column=1, value="Total test cases").font = Font(
+            bold=True, color="64748B"
+        )
         ws.cell(row=r, column=2, value=len(rows))
         r += 2
         ws.cell(row=r, column=1, value="Category").font = Font(bold=True)
@@ -184,7 +238,9 @@ class SpecReportWriter:
             r += 1
         if meta.get("jira"):
             r += 1
-            ws.cell(row=r, column=1, value="JIRA").font = Font(bold=True, color="64748B")
+            ws.cell(row=r, column=1, value="JIRA").font = Font(
+                bold=True, color="64748B"
+            )
             ws.cell(row=r, column=2, value=str(meta.get("jira")))
 
     # ------------------------------------------------------------------- html
@@ -206,16 +262,23 @@ class SpecReportWriter:
             tds = []
             for c in COLUMNS:
                 if c == "Type":
-                    tds.append(f"<td><span class='cat' style='color:#{hexc}'>"
-                               f"{_html.escape(disp.get(c, ''))}</span></td>")
+                    tds.append(
+                        f"<td><span class='cat' style='color:#{hexc}'>"
+                        f"{_html.escape(disp.get(c, ''))}</span></td>"
+                    )
                 elif c == "Test Steps":
-                    steps_html = "<br>".join(_html.escape(s) for s in (r.get("steps") or []))
+                    steps_html = "<br>".join(
+                        _html.escape(s) for s in (r.get("steps") or [])
+                    )
                     tds.append(f"<td>{steps_html}</td>")
                 else:
                     tds.append(f"<td>{_html.escape(disp.get(c, ''))}</td>")
             body.append("<tr>" + "".join(tds) + "</tr>")
-        jira_line = (f"<div class='jira'>{_html.escape(str(meta.get('jira')))}</div>"
-                     if meta.get("jira") else "")
+        jira_line = (
+            f"<div class='jira'>{_html.escape(str(meta.get('jira')))}</div>"
+            if meta.get("jira")
+            else ""
+        )
         return (
             "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"

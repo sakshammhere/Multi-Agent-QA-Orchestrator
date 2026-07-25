@@ -44,14 +44,17 @@ def _headers(token: str, extra: Optional[dict] = None) -> dict:
     return h
 
 
-def upload(token: str, path: str, data: bytes,
-           content_type: str = "application/octet-stream") -> bool:
+def upload(
+    token: str, path: str, data: bytes, content_type: str = "application/octet-stream"
+) -> bool:
     """Upload (upsert) bytes to bucket/path as the signed-in user."""
     if not configured() or not token:
         return False
     url = f"{SUPABASE_URL}/storage/v1/object/{BUCKET}/{path}"
     req = urllib.request.Request(
-        url, data=data, method="POST",
+        url,
+        data=data,
+        method="POST",
         headers=_headers(token, {"Content-Type": content_type, "x-upsert": "true"}),
     )
     try:
@@ -65,8 +68,12 @@ def upload(token: str, path: str, data: bytes,
         return False
 
 
-def upload_file(token: str, path: str, local_path: str,
-                content_type: str = "application/octet-stream") -> bool:
+def upload_file(
+    token: str,
+    path: str,
+    local_path: str,
+    content_type: str = "application/octet-stream",
+) -> bool:
     """Read a local file and upload it."""
     try:
         with open(local_path, "rb") as fh:
@@ -86,20 +93,28 @@ def list_files(token: str, prefix: str) -> List[str]:
     if not configured() or not token:
         return []
     url = f"{SUPABASE_URL}/storage/v1/object/list/{BUCKET}"
-    body = json.dumps({
-        "prefix": prefix,
-        "limit": 100,
-        "offset": 0,
-        "sortBy": {"column": "name", "order": "asc"},
-    }).encode("utf-8")
+    body = json.dumps(
+        {
+            "prefix": prefix,
+            "limit": 100,
+            "offset": 0,
+            "sortBy": {"column": "name", "order": "asc"},
+        }
+    ).encode("utf-8")
     req = urllib.request.Request(
-        url, data=body, method="POST",
+        url,
+        data=body,
+        method="POST",
         headers=_headers(token, {"Content-Type": "application/json"}),
     )
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             items = json.loads(resp.read().decode("utf-8"))
-        return [it.get("name", "") for it in items if isinstance(it, dict) and it.get("name")]
+        return [
+            it.get("name", "")
+            for it in items
+            if isinstance(it, dict) and it.get("name")
+        ]
     except urllib.error.HTTPError as exc:
         print(f"[storage] list failed ({exc.code}): {prefix}")
         return []

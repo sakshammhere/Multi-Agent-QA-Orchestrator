@@ -8,7 +8,9 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 OUT_DIR = os.environ.get("QA_OUTPUT_DIR", "outputs")
-CREDS_PATH = os.environ.get("QA_LOCAL_CREDS_PATH", os.path.join(OUT_DIR, ".local_credentials.json"))
+CREDS_PATH = os.environ.get(
+    "QA_LOCAL_CREDS_PATH", os.path.join(OUT_DIR, ".local_credentials.json")
+)
 
 
 def _load() -> Dict[str, Any]:

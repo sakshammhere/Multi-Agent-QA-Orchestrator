@@ -15,8 +15,14 @@ from __future__ import annotations
 import os
 from typing import Any, List, Optional, Tuple
 
-from utils.schemas import (Environment, ExecutionResult, StepResult, TestCase,
-                           TestStep, Verdict)
+from utils.schemas import (
+    Environment,
+    ExecutionResult,
+    StepResult,
+    TestCase,
+    TestStep,
+    Verdict,
+)
 
 AXE_CDN = os.environ.get(
     "QA_AXE_URL", "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js"
@@ -89,48 +95,104 @@ class A11yAgent:
                         page.wait_for_function("() => !!window.axe", timeout=8000)
                     except Exception:  # noqa: BLE001
                         blocked = True
-                        steps.append(StepResult("inject", "axe-core", False, "could not load axe-core (offline/CSP)"))
+                        steps.append(
+                            StepResult(
+                                "inject",
+                                "axe-core",
+                                False,
+                                "could not load axe-core (offline/CSP)",
+                            )
+                        )
                     if not blocked:
                         violations = page.evaluate(_AXE_RUN) or []
-                        steps.append(StepResult("audit", "axe-core", True,
-                                                f"{len(violations)} rule(s) with issues"))
+                        steps.append(
+                            StepResult(
+                                "audit",
+                                "axe-core",
+                                True,
+                                f"{len(violations)} rule(s) with issues",
+                            )
+                        )
                 except Exception as exc:  # noqa: BLE001
                     error = f"{type(exc).__name__}: {exc}"
                     steps.append(StepResult("navigate", url, False, error))
 
-                serious = [v for v in violations if (v.get("impact") in ("serious", "critical"))]
+                serious = [
+                    v
+                    for v in violations
+                    if (v.get("impact") in ("serious", "critical"))
+                ]
                 if error or blocked:
-                    status, severity, remark = "BLOCKED", "None", "Could not run accessibility audit."
+                    status, severity, remark = (
+                        "BLOCKED",
+                        "None",
+                        "Could not run accessibility audit.",
+                    )
                 elif serious:
-                    status, severity = "FAIL", "High" if any(v.get("impact") == "critical" for v in serious) else "Medium"
-                    remark = "; ".join(f"{v['id']} ({v.get('impact')}, {v.get('nodes')} nodes)" for v in serious[:5])
+                    status, severity = "FAIL", (
+                        "High"
+                        if any(v.get("impact") == "critical" for v in serious)
+                        else "Medium"
+                    )
+                    remark = "; ".join(
+                        f"{v['id']} ({v.get('impact')}, {v.get('nodes')} nodes)"
+                        for v in serious[:5]
+                    )
                 elif violations:
                     status, severity = "PASS", "Low"
-                    remark = "Minor issues only: " + "; ".join(v["id"] for v in violations[:5])
+                    remark = "Minor issues only: " + "; ".join(
+                        v["id"] for v in violations[:5]
+                    )
                 else:
-                    status, severity, remark = "PASS", "None", "No WCAG 2 A/AA violations detected."
+                    status, severity, remark = (
+                        "PASS",
+                        "None",
+                        "No WCAG 2 A/AA violations detected.",
+                    )
 
-                detail = f"Accessibility audit of {url}: {len(violations)} rule(s) flagged."
+                detail = (
+                    f"Accessibility audit of {url}: {len(violations)} rule(s) flagged."
+                )
                 if violations:
                     detail += " " + "; ".join(
-                        f"{v['id']}[{v.get('impact')}]" for v in violations[:6])
+                        f"{v['id']}[{v.get('impact')}]" for v in violations[:6]
+                    )
 
-                cases.append(TestCase(
-                    id=tid, module="Accessibility", priority="Medium",
-                    scenario=f"WCAG 2 A/AA compliance: {url}", role=role,
-                    description=f"Run axe-core against {url} and flag serious/critical violations.",
-                    preconditions="", acceptance_criteria=["No serious or critical WCAG violations"],
-                    test_type="Accessibility", test_data={},
-                    steps=[TestStep("navigate", url, "")],
-                    expected_result="No serious/critical accessibility violations.",
-                ))
-                results.append(ExecutionResult(
-                    test_id=tid, role=role, actual_result=detail, step_results=steps, error=error,
-                ))
-                verdicts.append(Verdict(
-                    test_id=tid, status=status, role=role, reasoning=detail,
-                    severity=severity, remarks=remark,
-                ))
+                cases.append(
+                    TestCase(
+                        id=tid,
+                        module="Accessibility",
+                        priority="Medium",
+                        scenario=f"WCAG 2 A/AA compliance: {url}",
+                        role=role,
+                        description=f"Run axe-core against {url} and flag serious/critical violations.",
+                        preconditions="",
+                        acceptance_criteria=["No serious or critical WCAG violations"],
+                        test_type="Accessibility",
+                        test_data={},
+                        steps=[TestStep("navigate", url, "")],
+                        expected_result="No serious/critical accessibility violations.",
+                    )
+                )
+                results.append(
+                    ExecutionResult(
+                        test_id=tid,
+                        role=role,
+                        actual_result=detail,
+                        step_results=steps,
+                        error=error,
+                    )
+                )
+                verdicts.append(
+                    Verdict(
+                        test_id=tid,
+                        status=status,
+                        role=role,
+                        reasoning=detail,
+                        severity=severity,
+                        remarks=remark,
+                    )
+                )
             ctx.close()
             browser.close()
         return cases, results, verdicts

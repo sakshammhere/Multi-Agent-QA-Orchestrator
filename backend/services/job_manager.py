@@ -35,7 +35,9 @@ RUNSPEC_DIR = os.path.join(OUT_DIR, "runspecs")
 
 # Human-friendly, JIRA-style run identifiers (QA-RUN-0001, QA-RUN-0002, …).
 RUN_ID_PREFIX = "QA-RUN-"
-_COUNTER_PATH = os.environ.get("QA_RUN_COUNTER_PATH", os.path.join(OUT_DIR, "run_counter.json"))
+_COUNTER_PATH = os.environ.get(
+    "QA_RUN_COUNTER_PATH", os.path.join(OUT_DIR, "run_counter.json")
+)
 _counter_lock = threading.Lock()
 _run_counter: Optional[int] = None
 
@@ -53,7 +55,7 @@ def _seed_run_counter() -> int:
         if os.path.exists(HISTORY_PATH):
             with open(HISTORY_PATH, "r", encoding="utf-8") as fh:
                 rows = json.load(fh)
-            for r in (rows if isinstance(rows, list) else []):
+            for r in rows if isinstance(rows, list) else []:
                 m = re.match(r"QA-RUN-0*(\d+)$", str(r.get("job_id", "")))
                 if m:
                     start = max(start, int(m.group(1)))
@@ -79,15 +81,24 @@ def _next_run_id() -> str:
 
 
 def _default_run_name(
-    *, workflow: Optional[str], mode: str, github_url: Optional[str] = None,
-    document_path: Optional[str] = None, environments: Optional[List[Any]] = None,
+    *,
+    workflow: Optional[str],
+    mode: str,
+    github_url: Optional[str] = None,
+    document_path: Optional[str] = None,
+    environments: Optional[List[Any]] = None,
 ) -> str:
     """Derive a readable run label when the user didn't supply one (e.g. voice runs)."""
+
     def _basename(p: str) -> str:
         return os.path.basename((p or "").rstrip("/\\")) or (p or "")
 
     if workflow == "spec" or mode == "spec":
-        return f"Spec design · {_basename(document_path)}" if document_path else "Spec test design"
+        return (
+            f"Spec design · {_basename(document_path)}"
+            if document_path
+            else "Spec test design"
+        )
     if github_url:
         slug = github_url.rstrip("/").split("github.com/")[-1].strip("/")
         return f"Repo QA · {slug or github_url}"
@@ -117,7 +128,9 @@ def _write_runspec(spec: Dict[str, Any]) -> None:
         print(f"[runspec] failed to write for {spec.get('job_id')}: {exc}")
 
 
-def read_runspec(job_id: str, owner_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+def read_runspec(
+    job_id: str, owner_id: Optional[str] = None
+) -> Optional[Dict[str, Any]]:
     """Load a run spec by id, scoped to the owner when known."""
     path = _runspec_path(job_id)
     if not os.path.exists(path):
@@ -131,6 +144,7 @@ def read_runspec(job_id: str, owner_id: Optional[str] = None) -> Optional[Dict[s
         return None
     return spec
 
+
 _CONTENT_TYPES = {
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     ".csv": "text/csv",
@@ -141,11 +155,17 @@ _CONTENT_TYPES = {
 
 
 def _content_type(path: str) -> str:
-    return _CONTENT_TYPES.get(os.path.splitext(path)[1].lower(), "application/octet-stream")
+    return _CONTENT_TYPES.get(
+        os.path.splitext(path)[1].lower(), "application/octet-stream"
+    )
 
 
-def _persist_artifacts(user_token: Optional[str], job_id: str, paths: List[str],
-                       progress: Optional[Callable[[str], None]] = None) -> None:
+def _persist_artifacts(
+    user_token: Optional[str],
+    job_id: str,
+    paths: List[str],
+    progress: Optional[Callable[[str], None]] = None,
+) -> None:
     """Best-effort upload of run artifacts to Supabase Storage (per-user).
 
     Keeps past runs downloadable across server restarts / machines. A no-op when
@@ -185,14 +205,16 @@ def _persist_artifacts(user_token: Optional[str], job_id: str, paths: List[str],
     if ok:
         log(f"uploaded {ok} file(s) to bucket for this run")
     if fail:
-        log(f"{fail} file(s) FAILED to upload — check the '{storage.BUCKET}' bucket exists and its RLS policy")
+        log(
+            f"{fail} file(s) FAILED to upload — check the '{storage.BUCKET}' bucket exists and its RLS policy"
+        )
 
 
 @dataclass
 class Job:
     id: str
-    name: Optional[str] = None       # optional human label; auto-derived if omitted
-    status: str = "pending"          # pending | running | done | error | cancelled
+    name: Optional[str] = None  # optional human label; auto-derived if omitted
+    status: str = "pending"  # pending | running | done | error | cancelled
     progress: List[str] = field(default_factory=list)
     # Epoch timestamp for each progress line (same index). Powers the GitHub
     # Actions–style live run view (per-step durations + relative times).
@@ -223,9 +245,19 @@ def _append_history(record: Dict[str, Any]) -> None:
 
 
 _SB_COLUMNS = (
-    "job_id", "run_name", "mode", "simulate", "headless", "environments",
-    "formats", "has_screenshots", "passed", "total", "llm_mode",
-    "token_total", "token_usage",
+    "job_id",
+    "run_name",
+    "mode",
+    "simulate",
+    "headless",
+    "environments",
+    "formats",
+    "has_screenshots",
+    "passed",
+    "total",
+    "llm_mode",
+    "token_total",
+    "token_usage",
 )
 
 
@@ -253,7 +285,9 @@ def read_history(owner_id: Optional[str] = None) -> List[Dict[str, Any]]:
         return []
 
 
-def summarize_run_comparison(left: Dict[str, Any], right: Dict[str, Any]) -> Dict[str, Any]:
+def summarize_run_comparison(
+    left: Dict[str, Any], right: Dict[str, Any]
+) -> Dict[str, Any]:
     """Summarize two historical runs for a lightweight comparison view."""
 
     def _snapshot(run: Dict[str, Any]) -> Dict[str, Any]:
@@ -270,7 +304,9 @@ def summarize_run_comparison(left: Dict[str, Any], right: Dict[str, Any]) -> Dic
         rate = round(100 * (passed / total), 1) if total else 0.0
         duration = None
         if run.get("finished_at") and run.get("created_at"):
-            duration = round(max(float(run["finished_at"]) - float(run["created_at"]), 0), 1)
+            duration = round(
+                max(float(run["finished_at"]) - float(run["created_at"]), 0), 1
+            )
         return {
             "job_id": run.get("job_id"),
             "pass_rate": rate,
@@ -292,7 +328,11 @@ def summarize_run_comparison(left: Dict[str, Any], right: Dict[str, Any]) -> Dic
         "tokens": right_s["tokens"] - left_s["tokens"],
         "duration": round((right_s["duration"] or 0) - (left_s["duration"] or 0), 1),
     }
-    trend = "better" if delta["pass_rate"] > 0 else "worse" if delta["pass_rate"] < 0 else "same"
+    trend = (
+        "better"
+        if delta["pass_rate"] > 0
+        else "worse" if delta["pass_rate"] < 0 else "same"
+    )
     return {"left": left_s, "right": right_s, "delta": delta, "trend": trend}
 
 
@@ -320,7 +360,9 @@ class JobManager:
         job.cancel_event.set()
         # Surface intent immediately in the live log; the worker flips the final
         # status to 'cancelled' once the pipeline reaches its next checkpoint.
-        job.progress.append("[cancelled] Cancellation requested — stopping after the current step…")
+        job.progress.append(
+            "[cancelled] Cancellation requested — stopping after the current step…"
+        )
         job.progress_ts.append(time.time())
         return "cancelling"
 
@@ -363,13 +405,21 @@ class JobManager:
         if workflow == "spec":
             mode = "spec"
         else:
-            mode = ("github" if github_url else "document" if document_path
-                    else "plan" if plan_text else "generate")
+            mode = (
+                "github"
+                if github_url
+                else (
+                    "document" if document_path else "plan" if plan_text else "generate"
+                )
+            )
         # Every run gets a readable label. Voice/unnamed runs fall back to a
         # sensible default derived from the workflow + target.
         run_name = (run_name or "").strip() or _default_run_name(
-            workflow=workflow, mode=mode, github_url=github_url,
-            document_path=document_path, environments=environments,
+            workflow=workflow,
+            mode=mode,
+            github_url=github_url,
+            document_path=document_path,
+            environments=environments,
         )
         job.name = run_name
         # A re-run of specific cases executes them directly (no generation).
@@ -377,7 +427,12 @@ class JobManager:
         created_at = time.time()
         # Credentials snapshot WITHOUT passwords.
         env_meta = [
-            {"name": e.name, "role": e.role, "base_url": e.base_url, "username": e.username}
+            {
+                "name": e.name,
+                "role": e.role,
+                "base_url": e.base_url,
+                "username": e.username,
+            }
             for e in environments
         ]
 
@@ -418,9 +473,12 @@ class JobManager:
                     should_cancel=job.cancel_event.is_set,
                 )
                 result = QAPipeline(config, progress=progress).run(
-                    plan_text=plan_text, document_path=document_path,
-                    github_url=github_url, github_token=github_token,
-                    cases=cases, workflow=workflow,
+                    plan_text=plan_text,
+                    document_path=document_path,
+                    github_url=github_url,
+                    github_token=github_token,
+                    cases=cases,
+                    workflow=workflow,
                 )
                 job.report_path = result["report_path"]
                 formats = [
@@ -453,9 +511,14 @@ class JobManager:
                 _persist_artifacts(user_token, job_id, artifacts, progress)
                 # Compact per-test snapshot powers the Trends page + flaky detection.
                 verdict_min = [
-                    {"id": v.get("test_id"), "status": v.get("status"),
-                     "severity": v.get("severity"), "role": v.get("role")}
-                    for v in job.summary.get("verdicts", []) if v.get("test_id")
+                    {
+                        "id": v.get("test_id"),
+                        "status": v.get("status"),
+                        "severity": v.get("severity"),
+                        "role": v.get("role"),
+                    }
+                    for v in job.summary.get("verdicts", [])
+                    if v.get("test_id")
                 ]
                 record = {
                     "job_id": job_id,
@@ -465,7 +528,12 @@ class JobManager:
                     "owner_id": owner_id,
                     "workflow": workflow or "functional",
                     # True when this run actually created test cases in JIRA.
-                    "jira": bool((result.get("jira_summary") or "").strip().lower().startswith("created")),
+                    "jira": bool(
+                        (result.get("jira_summary") or "")
+                        .strip()
+                        .lower()
+                        .startswith("created")
+                    ),
                     "mode": mode,
                     "simulate": simulate,
                     "headless": headless,
@@ -486,68 +554,97 @@ class JobManager:
 
                 # Persist a run spec so this run can be re-run in full or for
                 # only its failed cases. Passwords are intentionally excluded.
-                failed_ids = [v["id"] for v in verdict_min
-                              if v.get("status") in ("FAIL", "BLOCKED") and v.get("id")]
-                _write_runspec({
-                    "job_id": job_id,
-                    "run_name": run_name,
-                    "created_at": created_at,
-                    "owner_id": owner_id,
-                    "mode": mode,
-                    "rerun_only": rerun_only,
-                    "config": {
-                        "workflow": workflow or "functional",
+                failed_ids = [
+                    v["id"]
+                    for v in verdict_min
+                    if v.get("status") in ("FAIL", "BLOCKED") and v.get("id")
+                ]
+                _write_runspec(
+                    {
+                        "job_id": job_id,
                         "run_name": run_name,
-                        "spec_categories": spec_categories,
+                        "created_at": created_at,
+                        "owner_id": owner_id,
                         "mode": mode,
-                        "plan_text": plan_text,
-                        "document_path": document_path,
-                        "github_url": github_url,
-                        "simulate": simulate,
-                        "headless": headless,
-                        "report_formats": formats or (report_formats or ["xlsx", "csv", "json", "html"]),
-                        "report_columns": report_columns,
-                        "checks": checks or [],
-                        "trace": trace,
-                        "video": video,
-                        "parallel": parallel,
-                        "crawl_pages": crawl_pages,
-                        "crawl_depth": crawl_depth,
-                        "environments": env_meta,
-                    },
-                    "cases": job.summary.get("cases", []),
-                    "verdicts_min": verdict_min,
-                    "failed_ids": failed_ids,
-                })
+                        "rerun_only": rerun_only,
+                        "config": {
+                            "workflow": workflow or "functional",
+                            "run_name": run_name,
+                            "spec_categories": spec_categories,
+                            "mode": mode,
+                            "plan_text": plan_text,
+                            "document_path": document_path,
+                            "github_url": github_url,
+                            "simulate": simulate,
+                            "headless": headless,
+                            "report_formats": formats
+                            or (report_formats or ["xlsx", "csv", "json", "html"]),
+                            "report_columns": report_columns,
+                            "checks": checks or [],
+                            "trace": trace,
+                            "video": video,
+                            "parallel": parallel,
+                            "crawl_pages": crawl_pages,
+                            "crawl_depth": crawl_depth,
+                            "environments": env_meta,
+                        },
+                        "cases": job.summary.get("cases", []),
+                        "verdicts_min": verdict_min,
+                        "failed_ids": failed_ids,
+                    }
+                )
             except PipelineCancelled:
                 # User terminated the run — record it as cancelled, not an error.
                 job.status = "cancelled"
                 job.finished_at = time.time()
                 progress("[cancelled] Run cancelled by user.")
-                _append_history({
-                    "job_id": job_id, "run_name": run_name,
-                    "created_at": created_at, "finished_at": time.time(),
-                    "owner_id": owner_id,
-                    "mode": mode, "simulate": simulate, "headless": headless,
-                    "environments": env_meta, "formats": [], "passed": 0, "total": 0,
-                    "cancelled": True,
-                })
+                _append_history(
+                    {
+                        "job_id": job_id,
+                        "run_name": run_name,
+                        "created_at": created_at,
+                        "finished_at": time.time(),
+                        "owner_id": owner_id,
+                        "mode": mode,
+                        "simulate": simulate,
+                        "headless": headless,
+                        "environments": env_meta,
+                        "formats": [],
+                        "passed": 0,
+                        "total": 0,
+                        "cancelled": True,
+                    }
+                )
             except Exception as exc:  # noqa: BLE001
                 from core.llm import LLMError
+
                 # Known, user-facing errors (quota/expired key/etc.) already carry
                 # a clean, actionable message — show it as-is without the class name.
-                job.error = str(exc) if isinstance(exc, LLMError) else f"{type(exc).__name__}: {exc}"
+                job.error = (
+                    str(exc)
+                    if isinstance(exc, LLMError)
+                    else f"{type(exc).__name__}: {exc}"
+                )
                 job.status = "error"
                 job.finished_at = time.time()
                 progress(f"[error] {job.error}")
-                _append_history({
-                    "job_id": job_id, "run_name": run_name,
-                    "created_at": created_at, "finished_at": time.time(),
-                    "owner_id": owner_id,
-                    "mode": mode, "simulate": simulate, "headless": headless,
-                    "environments": env_meta, "formats": [], "passed": 0, "total": 0,
-                    "error": job.error,
-                })
+                _append_history(
+                    {
+                        "job_id": job_id,
+                        "run_name": run_name,
+                        "created_at": created_at,
+                        "finished_at": time.time(),
+                        "owner_id": owner_id,
+                        "mode": mode,
+                        "simulate": simulate,
+                        "headless": headless,
+                        "environments": env_meta,
+                        "formats": [],
+                        "passed": 0,
+                        "total": 0,
+                        "error": job.error,
+                    }
+                )
 
         threading.Thread(target=worker, daemon=True).start()
         return job_id

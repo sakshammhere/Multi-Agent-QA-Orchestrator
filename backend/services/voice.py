@@ -42,7 +42,9 @@ def transcribe(
     if not audio:
         raise LLMError("No audio was received. Please record and try again.")
     if len(audio) > MAX_AUDIO_BYTES:
-        raise LLMError("That recording is too long. Keep it under ~25 MB / a couple of minutes.")
+        raise LLMError(
+            "That recording is too long. Keep it under ~25 MB / a couple of minutes."
+        )
 
     try:
         from openai import OpenAI  # lazy import; optional dependency

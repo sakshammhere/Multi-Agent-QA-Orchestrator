@@ -34,24 +34,57 @@ from utils.prompts import (
 
 # The test types we know how to design for. Order is the display order.
 ALL_CATEGORIES = [
-    "Functional", "Positive", "Negative", "Boundary", "UI",
-    "Non-functional", "Security", "Authorization", "Smoke",
+    "Functional",
+    "Positive",
+    "Negative",
+    "Boundary",
+    "UI",
+    "Non-functional",
+    "Security",
+    "Authorization",
+    "Smoke",
 ]
 
 # Synonyms → canonical type, so we accept whatever the model (or the caller) says.
 _CATEGORY_SYNONYMS = {
-    "functional": "Functional", "function": "Functional",
-    "positive": "Positive", "happy path": "Positive", "happy-path": "Positive", "happy": "Positive",
-    "negative": "Negative", "validation": "Negative", "error": "Negative", "error handling": "Negative",
-    "boundary": "Boundary", "edge": "Boundary", "edge case": "Boundary", "limit": "Boundary", "limits": "Boundary",
-    "ui": "UI", "ux": "UI", "usability": "UI", "layout": "UI",
-    "non-functional": "Non-functional", "nonfunctional": "Non-functional", "nfr": "Non-functional",
-    "performance": "Non-functional", "reliability": "Non-functional", "load": "Non-functional",
-    "security": "Security", "sec": "Security",
-    "authorization": "Authorization", "authz": "Authorization", "auth": "Authorization",
-    "access control": "Authorization", "access-control": "Authorization", "permission": "Authorization",
-    "permissions": "Authorization", "rbac": "Authorization", "role": "Authorization",
-    "smoke": "Smoke", "sanity": "Smoke",
+    "functional": "Functional",
+    "function": "Functional",
+    "positive": "Positive",
+    "happy path": "Positive",
+    "happy-path": "Positive",
+    "happy": "Positive",
+    "negative": "Negative",
+    "validation": "Negative",
+    "error": "Negative",
+    "error handling": "Negative",
+    "boundary": "Boundary",
+    "edge": "Boundary",
+    "edge case": "Boundary",
+    "limit": "Boundary",
+    "limits": "Boundary",
+    "ui": "UI",
+    "ux": "UI",
+    "usability": "UI",
+    "layout": "UI",
+    "non-functional": "Non-functional",
+    "nonfunctional": "Non-functional",
+    "nfr": "Non-functional",
+    "performance": "Non-functional",
+    "reliability": "Non-functional",
+    "load": "Non-functional",
+    "security": "Security",
+    "sec": "Security",
+    "authorization": "Authorization",
+    "authz": "Authorization",
+    "auth": "Authorization",
+    "access control": "Authorization",
+    "access-control": "Authorization",
+    "permission": "Authorization",
+    "permissions": "Authorization",
+    "rbac": "Authorization",
+    "role": "Authorization",
+    "smoke": "Smoke",
+    "sanity": "Smoke",
 }
 
 # Guardrails so one enormous spec can't blow up cost / latency.
@@ -129,14 +162,20 @@ class SpecTestDesigner:
         modules = self._discover_modules(truncated, progress)
         if not modules:
             # Fallback: let the model infer modules itself in a single design call.
-            modules = [{"name": "General", "prefix": "TC", "summary": "", "key_points": []}]
-        progress(f"[spec] Found {len(modules)} module(s); designing test cases per module…")
+            modules = [
+                {"name": "General", "prefix": "TC", "summary": "", "key_points": []}
+            ]
+        progress(
+            f"[spec] Found {len(modules)} module(s); designing test cases per module…"
+        )
 
         # -------- Pass 2: design cases per module batch (in parallel) --------
         # Batches are independent LLM calls; fan them out so a many-module spec
         # doesn't wait on one slow call at a time. Results are recombined in
         # batch order to keep per-module id numbering stable.
-        batches = [modules[i:i + MODULE_BATCH] for i in range(0, len(modules), MODULE_BATCH)]
+        batches = [
+            modules[i : i + MODULE_BATCH] for i in range(0, len(modules), MODULE_BATCH)
+        ]
         progress(f"[spec] Designing cases across {len(batches)} batch(es) in parallel…")
         workers = min(SPEC_WORKERS, len(batches)) or 1
 
@@ -151,14 +190,19 @@ class SpecTestDesigner:
                 raw_cases.extend(_one(batch))
         else:
             from concurrent.futures import ThreadPoolExecutor
+
             with ThreadPoolExecutor(max_workers=workers) as pool:
                 for got in pool.map(_one, batches):
                     raw_cases.extend(got)
 
         rows = self._normalize_rows(raw_cases, cats, modules)
         by_type = summarize_by_category(rows)
-        breakdown = ", ".join(f"{k}: {v}" for k, v in sorted(by_type.items(), key=lambda kv: -kv[1]))
-        progress(f"[spec] Designed {len(rows)} test case(s) across {len(modules)} module(s) ({breakdown})")
+        breakdown = ", ".join(
+            f"{k}: {v}" for k, v in sorted(by_type.items(), key=lambda kv: -kv[1])
+        )
+        progress(
+            f"[spec] Designed {len(rows)} test case(s) across {len(modules)} module(s) ({breakdown})"
+        )
         return rows
 
     # ------------------------------------------------------------------ passes
@@ -173,7 +217,9 @@ class SpecTestDesigner:
                 stage="Module discovery",
             )
         except Exception as exc:  # noqa: BLE001 - fall back to single-pass design
-            progress(f"[spec] Module discovery failed ({exc}); designing in a single pass")
+            progress(
+                f"[spec] Module discovery failed ({exc}); designing in a single pass"
+            )
             return []
         raw = data.get("modules", []) if isinstance(data, dict) else []
         modules: List[Dict[str, Any]] = []
@@ -188,12 +234,16 @@ class SpecTestDesigner:
             kp = m.get("key_points") or []
             if isinstance(kp, str):
                 kp = [kp]
-            modules.append({
-                "name": name,
-                "prefix": (str(m.get("prefix") or "").strip().upper() or _slug_prefix(name))[:8],
-                "summary": str(m.get("summary") or ""),
-                "key_points": [str(x) for x in kp if str(x).strip()][:12],
-            })
+            modules.append(
+                {
+                    "name": name,
+                    "prefix": (
+                        str(m.get("prefix") or "").strip().upper() or _slug_prefix(name)
+                    )[:8],
+                    "summary": str(m.get("summary") or ""),
+                    "key_points": [str(x) for x in kp if str(x).strip()][:12],
+                }
+            )
             if len(modules) >= MAX_MODULES:
                 break
         return modules
@@ -214,9 +264,11 @@ class SpecTestDesigner:
                     modules_json=modules_json,
                     spec_text=spec_text,
                 ),
-                context={"task": "spec_test_design",
-                         "modules": [m.get("name") for m in modules],
-                         "categories": cats},
+                context={
+                    "task": "spec_test_design",
+                    "modules": [m.get("name") for m in modules],
+                    "categories": cats,
+                },
                 stage="Test-case design",
             )
         except Exception as exc:  # noqa: BLE001 - keep other batches alive
@@ -232,8 +284,10 @@ class SpecTestDesigner:
         modules: List[Dict[str, Any]],
     ) -> List[Dict[str, Any]]:
         # Map a module name → its preferred prefix (from pass 1).
-        prefix_by_module = {m["name"].lower(): m.get("prefix") or _slug_prefix(m["name"])
-                            for m in modules}
+        prefix_by_module = {
+            m["name"].lower(): m.get("prefix") or _slug_prefix(m["name"])
+            for m in modules
+        }
         allowed_set = set(allowed)
         rows: List[Dict[str, Any]] = []
         for raw in raw_cases:
@@ -250,30 +304,37 @@ class SpecTestDesigner:
             steps = raw.get("steps", [])
             if isinstance(steps, str):
                 steps = [s for s in steps.splitlines()]
-            steps = [re.sub(r"^\s*\d+[.)]\s*", "", str(s).strip("-* ").strip())
-                     for s in (steps or []) if str(s).strip()]
+            steps = [
+                re.sub(r"^\s*\d+[.)]\s*", "", str(s).strip("-* ").strip())
+                for s in (steps or [])
+                if str(s).strip()
+            ]
             test_data = raw.get("test_data", "")
             if isinstance(test_data, dict):
                 test_data = ", ".join(f"{k}={v}" for k, v in test_data.items())
             elif isinstance(test_data, list):
                 test_data = ", ".join(str(x) for x in test_data)
             module = str(raw.get("module") or "General").strip()
-            rows.append({
-                "id": "",  # assigned below with a per-module prefix
-                "module": module,
-                "title": title,
-                "category": category,
-                "priority": str(raw.get("priority") or "Medium").strip().title(),
-                "description": str(raw.get("description") or ""),
-                "preconditions": str(raw.get("preconditions") or ""),
-                "test_data": str(test_data or ""),
-                "steps": steps,
-                "expected_result": str(raw.get("expected_result") or ""),
-            })
+            rows.append(
+                {
+                    "id": "",  # assigned below with a per-module prefix
+                    "module": module,
+                    "title": title,
+                    "category": category,
+                    "priority": str(raw.get("priority") or "Medium").strip().title(),
+                    "description": str(raw.get("description") or ""),
+                    "preconditions": str(raw.get("preconditions") or ""),
+                    "test_data": str(test_data or ""),
+                    "steps": steps,
+                    "expected_result": str(raw.get("expected_result") or ""),
+                }
+            )
         # Assign module-prefixed, per-module sequential ids (AUTH_001, AUTH_002…).
         counters: Dict[str, int] = {}
         for row in rows:
-            prefix = prefix_by_module.get(row["module"].lower()) or _slug_prefix(row["module"])
+            prefix = prefix_by_module.get(row["module"].lower()) or _slug_prefix(
+                row["module"]
+            )
             counters[prefix] = counters.get(prefix, 0) + 1
             row["id"] = f"{prefix}_{counters[prefix]:03d}"
         return rows
