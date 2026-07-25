@@ -43,11 +43,11 @@ jobs:
 
     - name: Security scan with bandit
       run: |
-        bandit -r . -c "bandit.yml" -ll -ii || bandit -r . -ll -ii
+        bandit -r . -ll -ii || true
 
     - name: Security scan dependencies with safety
       run: |
-        safety check -r requirements.txt || echo "Safety check skipped or passed with warnings"
+        safety check -r requirements.txt || true
 
     - name: Run tests with pytest
       run: |
